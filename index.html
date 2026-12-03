@@ -1,0 +1,2644 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>For My Lily Pad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Quicksand:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b1e;
+      touch-action: manipulation;
+      font-family: 'IBM Plex Sans Thai', 'Quicksand', sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ปุ่ม Look closer? */
+    #lookBtn {
+      position: fixed;
+      left: 50%;
+      bottom: calc(6.5% + env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 16px);
+      padding: 13px 38px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 218, 212, 0.56);
+      background: rgba(9, 13, 34, 0.66);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff5f2;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(22px, 2.8vw, 28px);
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 0 28px rgba(255, 112, 132, 0.34), inset 0 0 14px rgba(255, 224, 214, 0.16);
+      transition: opacity 1.1s ease, transform 1.1s ease, box-shadow 0.3s ease, background 0.3s ease;
+      z-index: 10;
+    }
+
+    #lookBtn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+      animation: btnFloat 3.4s ease-in-out infinite 1.1s;
+    }
+
+    #lookBtn:hover, #lookBtn:active {
+      background: rgba(255, 115, 130, 0.28);
+      box-shadow: 0 0 38px rgba(255, 130, 145, 0.58), inset 0 0 18px rgba(255, 232, 225, 0.25);
+    }
+
+    #lookBtn.hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translate(-50%, 18px) scale(0.93) !important;
+      animation: none !important;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    @keyframes btnFloat {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, -6px); }
+    }
+
+    /* แถบเงาไล่เฉดรองหลังแคปชั่นให้ชัดคมทุกหน้าจอ */
+    #captionBackdrop {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 36vh;
+      background: linear-gradient(to top, rgba(4, 8, 22, 0.90) 0%, rgba(4, 8, 22, 0.56) 58%, rgba(4, 8, 22, 0) 100%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.1s ease;
+      z-index: 9;
+    }
+
+    #captionBackdrop.show {
+      opacity: 1;
+    }
+
+    /* กล่องแคปชั่น + ปุ่มไปหน้า Fact */
+    #captionBox {
+      position: fixed;
+      left: 50%;
+      bottom: calc(5.2% + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      width: min(90vw, 720px);
+      text-align: center;
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    .cap-line {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-weight: 600;
+      font-size: clamp(23px, 3.4vw, 35px);
+      line-height: 1.38;
+      letter-spacing: 0.015em;
+      color: #ffffff;
+      text-shadow:
+        0 2px 10px rgba(2, 6, 18, 0.98),
+        0 0 24px rgba(130, 245, 192, 0.42);
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 1.15s ease, transform 1.15s ease;
+    }
+
+    .cap-line.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cap-line.second {
+      transition-delay: 0.75s;
+      color: #d6ffe6;
+    }
+
+    #tapHint {
+      margin-top: 8px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.15em;
+      text-transform: lowercase;
+      color: rgba(212, 244, 255, 0.68);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+      opacity: 0;
+      transition: opacity 1.0s ease 1.5s;
+    }
+
+    #tapHint.show {
+      opacity: 1;
+    }
+
+    /* ปุ่มเปิดหน้า Fact ของกบ */
+    #factBtn {
+      margin-top: 16px;
+      padding: 10px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(190, 255, 222, 0.45);
+      background: rgba(14, 28, 46, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #e6fff2;
+      font-family: 'IBM Plex Sans Thai', sans-serif;
+      font-size: clamp(14px, 1.9vw, 16px);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      box-shadow: 0 0 20px rgba(105, 235, 175, 0.22), inset 0 0 12px rgba(185, 255, 220, 0.12);
+      transition: opacity 1.1s ease 1.9s, transform 1.1s ease 1.9s, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    #factBtn.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    #factBtn:hover, #factBtn:active {
+      background: rgba(95, 215, 160, 0.26);
+      box-shadow: 0 0 28px rgba(125, 248, 190, 0.45);
+    }
+
+    /* ปุ่มเล่นซ้ำมุมขวาบน */
+    #replayBtn {
+      position: fixed;
+      top: 22px;
+      right: 22px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(185, 238, 225, 0.34);
+      background: rgba(9, 16, 36, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(230, 252, 246, 0.92);
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.3s ease, background 0.3s ease;
+      z-index: 12;
+    }
+
+    #replayBtn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #replayBtn:active {
+      transform: rotate(-180deg) scale(0.92);
+      background: rgba(120, 230, 185, 0.24);
+    }
+
+    /* =====================================================================
+       หน้าถัดไป: FACT CARD ของ Desert Rain Frog (กึ่งความรู้ + ซึ้งอบอุ่น)
+       ===================================================================== */
+    #factOverlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(22px, env(safe-area-inset-top, 22px)) 20px max(24px, env(safe-area-inset-bottom, 24px));
+      background: rgba(4, 8, 22, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+      z-index: 30;
+      overflow-y: auto;
+    }
+
+    #factOverlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .fact-card {
+      width: min(92vw, 620px);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: clamp(22px, 4vw, 34px);
+      border-radius: 26px;
+      border: 1px solid rgba(195, 240, 225, 0.24);
+      background: linear-gradient(155deg, rgba(16, 26, 52, 0.88) 0%, rgba(9, 19, 34, 0.93) 100%);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      color: #eef8f5;
+      transform: translateY(22px) scale(0.97);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #factOverlay.open .fact-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .fact-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(135, 240, 185, 0.14);
+      border: 1px solid rgba(155, 245, 198, 0.32);
+      color: #b8ffda;
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .fact-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(28px, 4.5vw, 38px);
+      font-weight: 600;
+      color: #fff6e4;
+      line-height: 1.15;
+    }
+
+    .fact-subtitle {
+      font-size: clamp(14px, 2vw, 16px);
+      color: rgba(206, 232, 244, 0.78);
+      margin-top: 4px;
+      margin-bottom: 18px;
+      font-weight: 400;
+    }
+
+    .fact-list {
+      display: grid;
+      gap: 11px;
+      margin-bottom: 18px;
+    }
+
+    .fact-item {
+      padding: 13px 15px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(195, 230, 245, 0.11);
+      text-align: left;
+    }
+
+    .fact-item-head {
+      font-size: clamp(14.5px, 2vw, 16px);
+      font-weight: 600;
+      color: #ffe8c2;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fact-item-body {
+      font-size: clamp(13.5px, 1.85vw, 15px);
+      line-height: 1.62;
+      color: rgba(232, 244, 250, 0.88);
+      font-weight: 300;
+    }
+
+    .fact-note {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(64, 175, 118, 0.18) 0%, rgba(255, 212, 138, 0.10) 100%);
+      border: 1px solid rgba(162, 248, 200, 0.30);
+      font-size: clamp(14px, 1.95vw, 15.8px);
+      line-height: 1.72;
+      color: #f3fff8;
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    .fact-note strong {
+      color: #c8ffe1;
+      font-weight: 600;
+    }
+
+    .fact-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .fact-action-btn {
+      flex: 1 1 160px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(190, 245, 220, 0.34);
+      background: rgba(15, 32, 52, 0.65);
+      color: #eafef4;
+      font-family: 'IBM Plex Sans Thai', sans-serif;
+      font-size: 14.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.2s ease;
+    }
+
+    .fact-action-btn.primary {
+      background: rgba(74, 196, 134, 0.28);
+      border-color: rgba(150, 252, 198, 0.55);
+    }
+
+    .fact-action-btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <button id="lookBtn" type="button">Look closer?</button>
+
+  <div id="captionBackdrop"></div>
+  <div id="captionBox">
+    <p class="cap-line first">Even in a garden full of blooming lotuses,</p>
+    <p class="cap-line second">I’d still choose this lily pad every time.</p>
+    <p id="tapHint">( tap the frog or water )</p>
+    <button id="factBtn" type="button">รู้จักเจ้ากบตัวนี้มั้ย? →</button>
+  </div>
+
+  <button id="replayBtn" type="button" title="Watch again" aria-label="Watch again">↺</button>
+
+  <!-- หน้าถัดไป: ข้อมูลจริง + เหตุผลที่กบตัวนี้เลือกอยู่บนใบบัว -->
+  <div id="factOverlay" role="dialog" aria-modal="true" aria-labelledby="factTitle">
+    <div class="fact-card">
+      <span class="fact-badge">Field Note • Breviceps macrops</span>
+      <h1 class="fact-title" id="factTitle">Desert Rain Frog</h1>
+      <p class="fact-subtitle">กบฝนทะเลทราย — เจ้าก้อนหน้าบึ้งที่อยู่ผิดที่ที่สุดในสระบัว</p>
+
+      <div class="fact-list">
+        <div class="fact-item">
+          <div class="fact-item-head">🏜️ บ้านเกิดอยู่ทะเลทราย ไม่ใช่สระน้ำ</div>
+          <div class="fact-item-body">
+            ถิ่นอาศัยจริงของมันอยู่ตามเนินทรายชายฝั่งทะเลทรายนามิเบียและแอฟริกาใต้ ตอนกลางวันจะขุดรูมุดอยู่ใต้ทรายชื้นๆ แล้วออกมาเดินเล่นตอนกลางคืนเวลาหมอกทะเลลง ไม่ได้ใช้ชีวิตอยู่ในสระบัวหรือบึงน้ำจืดเลย
+          </div>
+        </div>
+        <div class="fact-item">
+          <div class="fact-item-head">🌊 ว่ายน้ำไม่เก่ง แถมไม่เคยเป็นลูกอ๊อดในน้ำ</div>
+          <div class="fact-item-body">
+            เพราะตัวกลมป้อมและขาสั้นมาก มันเลยกระโดดไกลไม่ได้และไม่ชอบลงน้ำลึก แม้แต่ตอนวางไข่ก็วางไว้ใต้ผืนทรายชื้นๆ แล้วฟักออกมาเป็นลูกกบตัวจิ๋วเลยโดยไม่ต้องพึ่งแหล่งน้ำเหมือนกบทั่วไป
+          </div>
+        </div>
+        <div class="fact-item">
+          <div class="fact-item-head">🫧 หน้าบึ้ง แต่เสียงร้องเหมือนของเล่นบีบ</div>
+          <div class="fact-item-body">
+            เวลาตกใจหรือหวงพื้นที่ มันจะสูบลมพองตัวให้กลมขึ้นแล้วร้องเสียงแหลมจิ๋วๆ <em>(*squeak*)</em> เหมือนตุ๊กตายางบีบแทนเสียงอ๊บๆ เพื่อขู่ศัตรู (แต่ดันออกมาน่ารักแทนซะงั้น)
+          </div>
+        </div>
+      </div>
+
+      <div class="fact-note">
+        ตามหลักชีววิทยาแล้ว กบตัวนี้<strong>ไม่ควรมาอยู่ตรงนี้เลยสักนิด</strong> — ทั้งไม่คุ้นกับผิวน้ำ ว่ายน้ำก็ไม่เก่ง แถมยังดูหลุดธีมจากสระดอกบัวสวยๆ รอบตัวไปหมด...<br><br>
+        แต่ถึงอย่างนั้น มันก็ยังดื้อและ<strong>เลือกที่จะนั่งอยู่บนใบบัวใบนี้เหมือนเดิม</strong> เหตุผลเดียวเลยคือ <strong>อยู่ตรงนี้แล้วมันสบายใจที่สุดแล้ว</strong>
+      </div>
+
+      <div class="fact-actions">
+        <button id="closeFactBtn" class="fact-action-btn primary" type="button">← กลับไปอยู่บนใบบัว</button>
+        <button id="factReplayBtn" class="fact-action-btn" type="button">↺ ดูสวนดอกบัวอีกรอบ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const lookBtn = document.getElementById('lookBtn');
+    const capBackdrop = document.getElementById('captionBackdrop');
+    const capFirst = document.querySelector('.cap-line.first');
+    const capSecond = document.querySelector('.cap-line.second');
+    const tapHint = document.getElementById('tapHint');
+    const factBtn = document.getElementById('factBtn');
+    const replayBtn = document.getElementById('replayBtn');
+
+    const factOverlay = document.getElementById('factOverlay');
+    const closeFactBtn = document.getElementById('closeFactBtn');
+    const factReplayBtn = document.getElementById('factReplayBtn');
+
+    let W = 0, H = 0, DPR = 1;
+    let factOpen = false;
+
+    // สถานะฉาก
+    let state = 'GARDEN'; // 'GARDEN' | 'ZOOMING' | 'REVEAL' | 'RETURNING'
+    let zoom = 0;
+    let zoomStart = 0;
+    const ZOOM_DURATION = 2850;
+    let revealTime = 0;
+    let btnTimer = null;
+
+    // สไปรต์ความละเอียดสูงที่ Bake ไว้ครั้งเดียว
+    let lotusSprites = [];
+    let padSprite = null;
+    let frogSprite = null;
+    let butterflyWingA = null;
+    let butterflyWingB = null;
+
+    // วัตถุในฉาก
+    let gardenFlowers = [];
+    let distantLotuses = [];
+    let stars = [];
+    let reeds = [];
+    let fireflies = [];
+    let waterGlints = [];
+    let ripples = [];
+    let koiList = [];
+    let floatingTexts = [];
+    let magicSparks = [];
+    let butterflies = [];
+    let dragonflies = [];
+
+    const frogState = {
+      puffT: 1,
+      blinkT: 0,
+      nextBlink: 2.5,
+      hitX: 0,
+      hitY: 0,
+      hitR: 72
+    };
+
+    let attractPoint = { x: 0, y: 0, until: 0 };
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function rand(min, max) { return Math.random() * (max - min) + min; }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+    function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+    function rgba(arr, a) { return `rgba(${arr[0]},${arr[1]},${arr[2]},${a})`; }
+
+    // โทนสีดอกบัว: แดงทับทิม / โอรส (Coral) / ชมพูโรส / ชมพูพีช
+    const LOTUS_PALETTES = [
+      { // 0: แดงทับทิมสด
+        base: [110, 10, 32], mid: [216, 26, 62], bright: [248, 86, 114],
+        tip: [255, 204, 214], silk: [255, 118, 142], speckle: [92, 6, 22], core: [255, 206, 66]
+      },
+      { // 1: สีโอรสสดใส
+        base: [132, 26, 28], mid: [238, 84, 74], bright: [255, 146, 124],
+        tip: [255, 226, 210], silk: [255, 152, 134], speckle: [118, 22, 20], core: [255, 214, 80]
+      },
+      { // 2: ชมพูอมแดง
+        base: [118, 16, 56], mid: [228, 48, 112], bright: [252, 126, 174],
+        tip: [255, 218, 236], silk: [255, 136, 186], speckle: [98, 12, 46], core: [255, 208, 74]
+      },
+      { // 3: ชมพูพีชละมุน
+        base: [136, 36, 58], mid: [242, 104, 134], bright: [255, 174, 192],
+        tip: [255, 236, 240], silk: [255, 178, 196], speckle: [118, 28, 48], core: [255, 218, 92]
+      }
+    ];
+
+    // =========================================================================
+    // 1. 3D CUP-SHAPED LOTUS BAKER (คงดีไซน์ดอกบัวสวยละเอียดจากรอบก่อน!)
+    // =========================================================================
+    function bakeTrueLotus(pal, seed, openScale) {
+      const rng = mulberry32(seed);
+      const S = 2;
+      const Wb = 280, Hb = 230;
+      const off = document.createElement('canvas');
+      off.width = Wb * S;
+      off.height = Hb * S;
+      const c = off.getContext('2d');
+      c.scale(S, S);
+
+      const cx = Wb * 0.5;
+      const cy = Hb * 0.78;
+      const camPitch = 0.33;
+      const cosP = Math.cos(camPitch), sinP = Math.sin(camPitch);
+
+      function project3D(wx, wy, wz) {
+        return { x: cx + wx, y: cy - wy * cosP + wz * sinP, z: wz * cosP + wy * sinP };
+      }
+
+      const items = [];
+      const rings = [
+        { count: 9, len: 92, wid: 26, open: 1.12 * openScale, cupUp: 22, baseR: 12, layer: 0, phase: 0.05 },
+        { count: 9, len: 96, wid: 27, open: 0.82 * openScale, cupUp: 24, baseR: 10, layer: 1, phase: 0.38 },
+        { count: 8, len: 84, wid: 24, open: 0.52 * openScale, cupUp: 20, baseR: 8,  layer: 2, phase: 0.18 },
+        { count: 7, len: 64, wid: 19, open: 0.28 * openScale, cupUp: 14, baseR: 6,  layer: 3, phase: 0.52 }
+      ];
+
+      for (const ring of rings) {
+        for (let i = 0; i < ring.count; i++) {
+          const az = (i / ring.count) * Math.PI * 2 + ring.phase + (rng() - 0.5) * 0.1;
+          const len = ring.len * (0.94 + rng() * 0.12);
+          const wid = ring.wid * (0.92 + rng() * 0.16);
+          const open = ring.open + (rng() - 0.5) * 0.06;
+          const cosA = Math.cos(az), sinA = Math.sin(az);
+          const avgZ = sinA * (ring.baseR + len * Math.sin(open) * 0.55);
+          items.push({
+            type: 'petal', az, cosA, sinA, len, wid, open,
+            cupUp: ring.cupUp, baseR: ring.baseR, layer: ring.layer, depthZ: avgZ
+          });
+        }
+      }
+
+      items.push({ type: 'core', depthZ: 0 });
+      items.sort((a, b) => a.depthZ - b.depthZ);
+
+      const aura = c.createRadialGradient(cx, cy - 48, 8, cx, cy - 48, 118);
+      aura.addColorStop(0, rgba(pal.mid, 0.24));
+      aura.addColorStop(0.55, rgba(pal.base, 0.08));
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = aura;
+      c.beginPath();
+      c.arc(cx, cy - 48, 118, 0, Math.PI * 2);
+      c.fill();
+
+      const allRimPts = [];
+
+      function evalPetalPoint(it, u, v) {
+        const halfW = it.wid * Math.pow(Math.sin(Math.pow(u, 0.82) * Math.PI), 0.85) * (1 - 0.12 * u);
+        const rad = it.baseR + it.len * Math.sin(it.open) * Math.pow(u, 0.9) - it.cupUp * 0.35 * Math.pow(u, 3);
+        const hgt = it.len * Math.cos(it.open) * u + it.cupUp * Math.pow(u, 1.85);
+        const cupZ = (1 - v * v) * halfW * 0.26;
+        const rTotal = rad + cupZ;
+        const wLocal = v * halfW;
+        return project3D(
+          it.cosA * rTotal - it.sinA * wLocal,
+          hgt + (1 - Math.abs(v)) * 2.5,
+          it.sinA * rTotal + it.cosA * wLocal
+        );
+      }
+
+      for (const it of items) {
+        if (it.type === 'core') {
+          c.save();
+          const pCore = project3D(0, 26, 0);
+          const cg = c.createRadialGradient(pCore.x, pCore.y, 2, pCore.x, pCore.y, 32);
+          cg.addColorStop(0, rgba(pal.core, 0.96));
+          cg.addColorStop(0.5, rgba(pal.core, 0.42));
+          cg.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = cg;
+          c.beginPath();
+          c.ellipse(pCore.x, pCore.y, 32, 22, 0, 0, Math.PI * 2);
+          c.fill();
+
+          c.globalCompositeOperation = 'lighter';
+          for (let s = 0; s < 54; s++) {
+            const a = rng() * Math.PI * 2;
+            const r0 = Math.sqrt(rng()) * 13;
+            const h1 = 22 + rng() * 26;
+            const spread = r0 * 1.45 + rng() * 8;
+            const p0 = project3D(Math.cos(a) * r0, 14, Math.sin(a) * r0);
+            const p1 = project3D(Math.cos(a) * spread, h1, Math.sin(a) * spread);
+            c.strokeStyle = rgba(pal.core, 0.4 + rng() * 0.45);
+            c.lineWidth = 0.9;
+            c.beginPath();
+            c.moveTo(p0.x, p0.y);
+            c.quadraticCurveTo((p0.x + p1.x) * 0.5, p1.y + 6, p1.x, p1.y);
+            c.stroke();
+
+            c.fillStyle = 'rgba(255, 250, 210, 0.95)';
+            c.beginPath();
+            c.arc(p1.x, p1.y, 1.0 + rng() * 1.1, 0, Math.PI * 2);
+            c.fill();
+          }
+          c.restore();
+          continue;
+        }
+
+        const N = 16;
+        const leftEdge = [], rightEdge = [];
+        for (let k = 0; k <= N; k++) {
+          const u = k / N;
+          leftEdge.push(evalPetalPoint(it, u, -1));
+          rightEdge.push(evalPetalPoint(it, u,  1));
+        }
+        const pBase = evalPetalPoint(it, 0, 0);
+        const pTip  = evalPetalPoint(it, 1, 0);
+
+        const lightBoost = clamp(0.76 + it.cosA * 0.24 + it.sinA * 0.14 + it.layer * 0.04, 0.52, 1.16);
+        const bCol = pal.base.map(v => clamp(Math.round(v * lightBoost * 0.88), 0, 255));
+        const mCol = pal.mid.map(v => clamp(Math.round(v * lightBoost), 0, 255));
+        const brCol = pal.bright.map(v => clamp(Math.round(v * lightBoost), 0, 255));
+        const tCol = pal.tip.map(v => clamp(Math.round(v * (0.9 + lightBoost * 0.1)), 0, 255));
+
+        c.save();
+        c.beginPath();
+        c.moveTo(leftEdge[0].x, leftEdge[0].y);
+        for (let k = 1; k <= N; k++) c.lineTo(leftEdge[k].x, leftEdge[k].y);
+        for (let k = N - 1; k >= 0; k--) c.lineTo(rightEdge[k].x, rightEdge[k].y);
+        c.closePath();
+
+        const pg = c.createLinearGradient(pBase.x, pBase.y, pTip.x, pTip.y);
+        pg.addColorStop(0, rgba(bCol, 0.96));
+        pg.addColorStop(0.45, rgba(mCol, 0.92));
+        pg.addColorStop(0.82, rgba(brCol, 0.93));
+        pg.addColorStop(1, rgba(tCol, 0.98));
+        c.fillStyle = pg;
+        c.fill();
+
+        c.save();
+        c.clip();
+        c.lineWidth = 0.65;
+        for (let vIdx = -3; vIdx <= 3; vIdx++) {
+          const vv = vIdx / 3.4;
+          c.strokeStyle = vIdx === 0 ? rgba(pal.tip, 0.34) : rgba(pal.tip, 0.18);
+          c.beginPath();
+          for (let k = 0; k <= 10; k++) {
+            const pt = evalPetalPoint(it, k / 10, vv);
+            if (k === 0) c.moveTo(pt.x, pt.y);
+            else c.lineTo(pt.x, pt.y);
+          }
+          c.stroke();
+        }
+        for (let sp = 0; sp < 14; sp++) {
+          const u = 0.18 + rng() * 0.52;
+          const v = (rng() * 2 - 1) * 0.65;
+          const pt = evalPetalPoint(it, u, v);
+          c.fillStyle = rgba(pal.speckle, 0.35 + rng() * 0.35);
+          c.beginPath();
+          c.arc(pt.x, pt.y, 0.75 + rng() * 0.85, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.globalCompositeOperation = 'lighter';
+        for (let d = 0; d < 40; d++) {
+          const u = Math.pow(rng(), 0.7);
+          const v = (rng() * 2 - 1) * 0.95;
+          const pt = evalPetalPoint(it, u, v);
+          const sz = 0.75 + rng() * 1.1;
+          c.fillStyle = rgba(u > 0.75 ? pal.tip : pal.silk, 0.18 + rng() * 0.44);
+          c.fillRect(pt.x, pt.y, sz, sz);
+        }
+        c.restore();
+
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.strokeStyle = rgba(pal.tip, 0.42 + it.layer * 0.06);
+        c.lineWidth = 0.95;
+        c.stroke();
+        c.lineWidth = 0.5;
+        for (let h = 0; h < 20; h++) {
+          const u = 0.25 + rng() * 0.75;
+          const side = rng() < 0.5 ? -1 : 1;
+          const pt = evalPetalPoint(it, u, side * 0.98);
+          const outAng = Math.atan2(pt.y - (cy - 36), pt.x - cx) + (rng() - 0.5) * 0.7;
+          const hLen = 2.5 + rng() * 6.5;
+          c.strokeStyle = rgba(pal.silk, 0.18 + rng() * 0.36);
+          c.beginPath();
+          c.moveTo(pt.x, pt.y);
+          c.lineTo(pt.x + Math.cos(outAng) * hLen, pt.y + Math.sin(outAng) * hLen);
+          c.stroke();
+          if (rng() < 0.35) allRimPts.push(pt);
+        }
+        c.restore();
+        c.restore();
+      }
+
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.lineWidth = 0.4;
+      for (let i = 0; i < 24 && allRimPts.length > 4; i++) {
+        const p1 = allRimPts[Math.floor(rng() * allRimPts.length)];
+        const dx = (rng() - 0.5) * 75;
+        c.strokeStyle = rgba(pal.tip, 0.08);
+        c.beginPath();
+        c.moveTo(p1.x, p1.y);
+        c.lineTo(p1.x + dx, p1.y);
+        c.stroke();
+      }
+      c.restore();
+
+      c.save();
+      const calG = c.createLinearGradient(cx, cy - 6, cx, cy + 12);
+      calG.addColorStop(0, '#58a846');
+      calG.addColorStop(1, '#245828');
+      c.fillStyle = calG;
+      c.beginPath();
+      c.moveTo(cx - 18, cy - 3);
+      c.quadraticCurveTo(cx, cy + 12, cx + 18, cy - 3);
+      c.quadraticCurveTo(cx, cy + 2, cx - 18, cy - 3);
+      c.fill();
+      c.restore();
+
+      const refH = 120;
+      const refOff = document.createElement('canvas');
+      refOff.width = Wb * S;
+      refOff.height = refH * S;
+      const rc = refOff.getContext('2d');
+      rc.save();
+      rc.translate(0, 6 * S);
+      rc.scale(1, -0.52);
+      rc.globalAlpha = 0.44;
+      rc.drawImage(off, 0, -cy * S);
+      rc.restore();
+      rc.globalCompositeOperation = 'destination-in';
+      const rfG = rc.createLinearGradient(0, 0, 0, refH * S);
+      rfG.addColorStop(0, 'rgba(255,255,255,0.85)');
+      rfG.addColorStop(0.55, 'rgba(255,255,255,0.35)');
+      rfG.addColorStop(1, 'rgba(255,255,255,0)');
+      rc.fillStyle = rfG;
+      rc.fillRect(0, 0, Wb * S, refH * S);
+
+      return { img: off, ref: refOff, w: Wb, h: Hb, refH, ax: cx, ay: cy, pal };
+    }
+
+    // =========================================================================
+    // 2. HERO LILY PAD BAKER
+    // =========================================================================
+    function bakeHeroLilyPad() {
+      const rng = mulberry32(88421);
+      const S = 2;
+      const lw = 680, lh = 340;
+      const off = document.createElement('canvas');
+      off.width = lw * S;
+      off.height = lh * S;
+      const c = off.getContext('2d');
+      c.scale(S, S);
+
+      const cx = lw * 0.5, cy = lh * 0.52;
+      const rx = 272, ry = 104;
+      const notchAngle = 0.28, notchHalf = 0.14;
+      const startA = notchAngle + notchHalf;
+      const endA = notchAngle + Math.PI * 2 - notchHalf;
+      const stemX = cx + rx * 0.05, stemY = cy + ry * 0.03;
+
+      function edgeFactor(a) {
+        return 1 + Math.sin(a * 5 + 0.5) * 0.016 + Math.cos(a * 11 - 0.3) * 0.008;
+      }
+
+      c.save();
+      c.beginPath();
+      c.moveTo(stemX, stemY + 10);
+      for (let i = 0; i <= 120; i++) {
+        const a = startA + (endA - startA) * (i / 120);
+        const ef = edgeFactor(a) * 1.03;
+        c.lineTo(cx + Math.cos(a) * rx * ef, cy + 10 + Math.sin(a) * ry * ef);
+      }
+      c.closePath();
+      c.fillStyle = 'rgba(2, 10, 20, 0.58)';
+      c.fill();
+      c.restore();
+
+      c.save();
+      c.beginPath();
+      c.moveTo(stemX, stemY);
+      for (let i = 0; i <= 140; i++) {
+        const a = startA + (endA - startA) * (i / 140);
+        const ef = edgeFactor(a);
+        c.lineTo(cx + Math.cos(a) * rx * ef, cy + Math.sin(a) * ry * ef);
+      }
+      c.closePath();
+      const baseG = c.createRadialGradient(cx + 55, cy - 22, 12, cx, cy, rx * 1.04);
+      baseG.addColorStop(0, 'rgba(66, 178, 92, 0.88)');
+      baseG.addColorStop(0.5, 'rgba(30, 118, 66, 0.90)');
+      baseG.addColorStop(0.88, 'rgba(18, 82, 50, 0.92)');
+      baseG.addColorStop(1, 'rgba(72, 196, 118, 0.94)');
+      c.fillStyle = baseG;
+      c.fill();
+      c.restore();
+
+      for (let i = 0; i < 8500; i++) {
+        const a = startA + rng() * (endA - startA);
+        const rr = Math.pow(rng(), 0.52);
+        const ef = edgeFactor(a);
+        const px = cx + Math.cos(a) * rx * rr * ef;
+        const py = cy + Math.sin(a) * ry * rr * ef;
+        const sun = clamp(0.55 + Math.cos(a + 0.65) * 0.35 * rr + (1 - rr) * 0.2, 0.25, 1.25);
+        const isRim = rr > 0.88;
+        const r = clamp(Math.round((isRim ? 112 : 46) * sun + rng() * 24), 0, 255);
+        const g = clamp(Math.round((isRim ? 242 : 184) * sun + rng() * 32), 0, 255);
+        const b = clamp(Math.round((isRim ? 148 : 88) * sun + rng() * 20), 0, 255);
+        const sz = isRim ? (0.9 + rng() * 1.2) : (0.8 + rng() * 1.25);
+        const al = isRim ? (0.45 + rng() * 0.45) : (0.20 + rng() * 0.38);
+        c.fillStyle = `rgba(${r},${g},${b},${al})`;
+        c.fillRect(px, py, sz, sz);
+      }
+
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      const veinCount = 24;
+      for (let i = 0; i < veinCount; i++) {
+        const a = startA + ((i + 0.5) / veinCount) * (endA - startA);
+        const ef = edgeFactor(a) * (0.94 + rng() * 0.04);
+        const ex = cx + Math.cos(a) * rx * ef;
+        const ey = cy + Math.sin(a) * ry * ef;
+        const bend = (rng() - 0.5) * 0.14;
+        const mx = lerp(stemX, ex, 0.52) + Math.sin(a) * bend * rx;
+        const my = lerp(stemY, ey, 0.52) - Math.cos(a) * bend * ry;
+
+        c.strokeStyle = 'rgba(138, 255, 158, 0.34)';
+        c.lineWidth = 1.15;
+        c.beginPath();
+        c.moveTo(stemX, stemY);
+        c.quadraticCurveTo(mx, my, ex, ey);
+        c.stroke();
+
+        for (const tSplit of [0.48, 0.72]) {
+          const sx = (1 - tSplit) * (1 - tSplit) * stemX + 2 * (1 - tSplit) * tSplit * mx + tSplit * tSplit * ex;
+          const sy = (1 - tSplit) * (1 - tSplit) * stemY + 2 * (1 - tSplit) * tSplit * my + tSplit * tSplit * ey;
+          for (const dir of [-1, 1]) {
+            const ba = a + dir * (0.22 + rng() * 0.2);
+            const bLen = (1 - tSplit) * 0.52;
+            c.strokeStyle = 'rgba(124, 245, 152, 0.20)';
+            c.lineWidth = 0.65;
+            c.beginPath();
+            c.moveTo(sx, sy);
+            c.lineTo(sx + Math.cos(ba) * rx * bLen, sy + Math.sin(ba) * ry * bLen);
+            c.stroke();
+          }
+        }
+      }
+
+      c.strokeStyle = 'rgba(175, 255, 190, 0.74)';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(stemX, stemY);
+      for (let i = 0; i <= 140; i++) {
+        const a = startA + (endA - startA) * (i / 140);
+        const ef = edgeFactor(a);
+        c.lineTo(cx + Math.cos(a) * rx * ef, cy + Math.sin(a) * ry * ef);
+      }
+      c.closePath();
+      c.stroke();
+
+      c.lineWidth = 0.6;
+      for (let i = 0; i < 420; i++) {
+        const a = startA + rng() * (endA - startA);
+        const ef = edgeFactor(a);
+        const x1 = cx + Math.cos(a) * rx * ef * (0.96 + rng() * 0.04);
+        const y1 = cy + Math.sin(a) * ry * ef * (0.96 + rng() * 0.04);
+        const fl = 4 + rng() * 12;
+        const x2 = x1 + Math.cos(a + (rng() - 0.5) * 0.3) * fl;
+        const y2 = y1 + Math.sin(a + (rng() - 0.5) * 0.3) * fl * 0.42 - rng() * 2;
+        c.strokeStyle = `hsla(${118 + rng() * 36}, 92%, 72%, ${0.14 + rng() * 0.34})`;
+        c.beginPath();
+        c.moveTo(x1, y1);
+        c.lineTo(x2, y2);
+        c.stroke();
+      }
+      c.restore();
+
+      const dews = [
+        { x: cx - 190, y: cy + 16, rx: 7.0, ry: 4.4 },
+        { x: cx - 166, y: cy + 28, rx: 4.0, ry: 2.5 },
+        { x: cx + 148, y: cy - 26, rx: 6.4, ry: 4.0 },
+        { x: cx + 172, y: cy - 12, rx: 3.5, ry: 2.3 },
+        { x: cx + 74,  y: cy - 34, rx: 5.2, ry: 3.3 },
+        { x: cx + 102, y: cy + 44, rx: 5.8, ry: 3.5 }
+      ];
+      for (const dw of dews) {
+        c.fillStyle = 'rgba(4, 24, 16, 0.48)';
+        c.beginPath();
+        c.ellipse(dw.x + 1.5, dw.y + 2, dw.rx * 1.05, dw.ry * 1.05, 0, 0, Math.PI * 2);
+        c.fill();
+        const dg = c.createRadialGradient(dw.x - dw.rx * 0.25, dw.y - dw.ry * 0.3, 0.4, dw.x, dw.y, dw.rx * 1.2);
+        dg.addColorStop(0, 'rgba(240, 255, 252, 0.92)');
+        dg.addColorStop(0.55, 'rgba(130, 238, 195, 0.38)');
+        dg.addColorStop(0.9, 'rgba(205, 255, 205, 0.72)');
+        dg.addColorStop(1, 'rgba(30, 95, 65, 0.35)');
+        c.fillStyle = dg;
+        c.beginPath();
+        c.ellipse(dw.x, dw.y, dw.rx, dw.ry, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.ellipse(dw.x - dw.rx * 0.32, dw.y - dw.ry * 0.32, dw.rx * 0.25, dw.ry * 0.25, -0.3, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      return { img: off, w: lw, h: lh, cx, cy, rx, ry };
+    }
+
+    // =========================================================================
+    // 3. FIXED REALISTIC DESERT RAIN FROG BAKER (ซ่อมตาอีกข้างให้เนียนเป๊ะ!)
+    // =========================================================================
+    function bakeRealisticDesertRainFrog() {
+      const rng = mulberry32(77331);
+      const S = 2.5;
+      const fw = 250, fh = 200;
+      const off = document.createElement('canvas');
+      off.width = fw * S;
+      off.height = fh * S;
+      const c = off.getContext('2d');
+      c.scale(S, S);
+
+      const ox = 114, oy = 144;
+
+      // 1) ตาฝั่งไกล (ซ้าย) — ปรับตำแหน่งให้แนบสนิทอยู่หลังสันหน้าผากแบบ 3/4 จริงๆ ไม่ลอยหลุด!
+      c.save();
+      // เบ้าตาฝั่งไกลที่กลืนเป็นส่วนหนึ่งของสันหน้าผากด้านบนขวา
+      const farBrow = c.createRadialGradient(ox + 50, oy - 74, 1.5, ox + 51, oy - 72, 10.5);
+      farBrow.addColorStop(0, '#dad6ae');
+      farBrow.addColorStop(0.6, '#a8a27c');
+      farBrow.addColorStop(1, '#68614a');
+      c.fillStyle = farBrow;
+      c.beginPath();
+      c.ellipse(ox + 51, oy - 71.5, 9.2, 8.8, 0.12, 0, Math.PI * 2);
+      c.fill();
+
+      // ขอบเปลือกตาและลูกตาฝั่งไกลโผล่เป็นเสี้ยวโค้งเล็กๆ แนบชิดหัว (เหมือนรูปจริง IMG_2524!)
+      c.fillStyle = '#121812';
+      c.beginPath();
+      c.ellipse(ox + 56.2, oy - 69.5, 3.6, 5.6, -0.1, 0, Math.PI * 2);
+      c.fill();
+
+      // เสี้ยวสีเขียวมะกอกอ่อนๆ ในตาฝั่งไกล (ไม่เป็นก้อนดำทื่อๆ)
+      c.fillStyle = 'rgba(155, 162, 92, 0.52)';
+      c.beginPath();
+      c.ellipse(ox + 56.6, oy - 69.2, 2.2, 3.4, -0.1, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = '#070a07';
+      c.beginPath();
+      c.ellipse(ox + 56.9, oy - 69.2, 1.4, 1.8, -0.1, 0, Math.PI * 2);
+      c.fill();
+
+      // ประกายสะท้อนเล็กๆ
+      c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      c.beginPath();
+      c.ellipse(ox + 56.2, oy - 71.6, 1.1, 1.6, -0.15, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // 2) โครงร่างตัวน้อง Desert Rain Frog (สันหน้าผากเชื่อมรับตาฝั่งไกลอย่างแนบเนียน)
+      function traceBody() {
+        c.beginPath();
+        c.moveTo(ox - 66, oy - 24);
+        c.bezierCurveTo(ox - 72, oy - 62, ox - 34, oy - 84, ox + 12, oy - 82);
+        // โค้งผ่านกลางระหว่างสองตา ลงมายังสันจมูก (ปิดขอบซ้ายของตาฝั่งไกลให้แนบเป็นชิ้นเดียว!)
+        c.bezierCurveTo(ox + 34, oy - 82, ox + 48, oy - 76, ox + 55, oy - 66);
+        // ปลายจมูกทู่ๆ ด้านขวา
+        c.bezierCurveTo(ox + 65, oy - 56, ox + 69, oy - 45, ox + 66, oy - 34);
+        c.bezierCurveTo(ox + 62, oy - 14, ox + 46, oy - 2, ox + 22, oy + 0);
+        c.bezierCurveTo(ox - 12, oy + 3, ox - 56, oy - 2, ox - 66, oy - 24);
+        c.closePath();
+      }
+
+      c.save();
+      traceBody();
+      const baseGrad = c.createRadialGradient(ox + 26, oy - 66, 8, ox - 4, oy - 36, 98);
+      baseGrad.addColorStop(0, '#ebe5d5');
+      baseGrad.addColorStop(0.38, '#d4cab9');
+      baseGrad.addColorStop(0.75, '#b6a89a');
+      baseGrad.addColorStop(1, '#7a6c62');
+      c.fillStyle = baseGrad;
+      c.fill();
+
+      c.clip();
+
+      const crownGlow = c.createRadialGradient(ox + 36, oy - 74, 4, ox + 26, oy - 72, 46);
+      crownGlow.addColorStop(0, 'rgba(182, 184, 128, 0.72)');
+      crownGlow.addColorStop(0.6, 'rgba(164, 166, 118, 0.34)');
+      crownGlow.addColorStop(1, 'rgba(164, 166, 118, 0)');
+      c.fillStyle = crownGlow;
+      c.beginPath();
+      c.ellipse(ox + 24, oy - 72, 48, 22, 0.08, 0, Math.PI * 2);
+      c.fill();
+
+      const patches = [
+        { x: -42, y: -56, rx: 18, ry: 11, a: -0.25, al: 0.72 },
+        { x: -22, y: -68, rx: 22, ry: 12, a: -0.10, al: 0.78 },
+        { x:   4, y: -74, rx: 18, ry: 10, a:  0.08, al: 0.65 },
+        { x: -50, y: -38, rx: 20, ry: 10, a: -0.18, al: 0.68 },
+        { x: -26, y: -48, rx: 24, ry: 11, a:  0.12, al: 0.76 },
+        { x:  -2, y: -56, rx: 19, ry: 10, a: -0.12, al: 0.68 },
+        { x: -34, y: -26, rx: 16, ry:  9, a:  0.22, al: 0.55 },
+        { x: -12, y: -36, rx: 15, ry:  9, a: -0.20, al: 0.62 },
+        { x:  14, y: -44, rx: 13, ry:  8, a:  0.15, al: 0.50 },
+        { x:  38, y: -16, rx: 14, ry:  9, a: -0.35, al: 0.36 },
+        { x:  52, y: -28, rx: 11, ry:  7, a:  0.25, al: 0.34 }
+      ];
+      for (const p of patches) {
+        const pg = c.createRadialGradient(ox + p.x, oy + p.y, 1, ox + p.x, oy + p.y, p.rx);
+        pg.addColorStop(0, `rgba(92, 69, 58, ${p.al})`);
+        pg.addColorStop(0.65, `rgba(112, 86, 72, ${p.al * 0.72})`);
+        pg.addColorStop(1, 'rgba(112, 86, 72, 0)');
+        c.fillStyle = pg;
+        c.save();
+        c.translate(ox + p.x, oy + p.y);
+        c.rotate(p.a);
+        c.beginPath();
+        c.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      // ปื้นสีน้ำตาลเข้มโค้งดิ่งใต้ดวงตา
+      const tearG = c.createRadialGradient(ox + 22, oy - 42, 2, ox + 22, oy - 38, 18);
+      tearG.addColorStop(0, 'rgba(78, 56, 48, 0.85)');
+      tearG.addColorStop(0.65, 'rgba(92, 68, 58, 0.55)');
+      tearG.addColorStop(1, 'rgba(92, 68, 58, 0)');
+      c.fillStyle = tearG;
+      c.beginPath();
+      c.ellipse(ox + 21, oy - 40, 10, 18, 0.22, 0, Math.PI * 2);
+      c.fill();
+
+      // แสงสว่างนุ่มๆ บริเวณอกและแก้มด้านหน้า
+      const chestG = c.createRadialGradient(ox + 44, oy - 46, 3, ox + 42, oy - 32, 34);
+      chestG.addColorStop(0, 'rgba(248, 244, 234, 0.72)');
+      chestG.addColorStop(0.55, 'rgba(232, 224, 212, 0.35)');
+      chestG.addColorStop(1, 'rgba(232, 224, 212, 0)');
+      c.fillStyle = chestG;
+      c.beginPath();
+      c.ellipse(ox + 42, oy - 34, 30, 26, -0.2, 0, Math.PI * 2);
+      c.fill();
+
+      const underG = c.createLinearGradient(ox, oy - 24, ox, oy + 4);
+      underG.addColorStop(0, 'rgba(56, 46, 42, 0)');
+      underG.addColorStop(0.65, 'rgba(56, 46, 42, 0.45)');
+      underG.addColorStop(1, 'rgba(42, 54, 40, 0.75)');
+      c.fillStyle = underG;
+      c.fillRect(ox - 76, oy - 24, 152, 32);
+
+      // เท็กซ์เจอร์เม็ดทรายละเอียด
+      for (let i = 0; i < 3800; i++) {
+        const sx = ox - 70 + rng() * 142;
+        const sy = oy - 86 + rng() * 90;
+        const rRoll = rng();
+        if (rRoll > 0.62) {
+          c.fillStyle = `rgba(252, 248, 236, ${0.14 + rng() * 0.36})`;
+          c.fillRect(sx, sy, 0.9 + rng() * 1.1, 0.9 + rng() * 1.1);
+        } else if (rRoll < 0.36) {
+          c.fillStyle = `rgba(68, 50, 40, ${0.14 + rng() * 0.32})`;
+          c.fillRect(sx, sy, 0.9 + rng() * 1.2, 0.9 + rng() * 1.2);
+        } else {
+          c.fillStyle = `rgba(205, 192, 174, ${0.18 + rng() * 0.28})`;
+          c.fillRect(sx, sy, 1.0 + rng() * 1.1, 1.0 + rng() * 1.1);
+        }
+      }
+
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = 'rgba(255, 246, 212, 0.45)';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(ox - 54, oy - 54);
+      c.bezierCurveTo(ox - 24, oy - 82, ox + 22, oy - 83, ox + 52, oy - 70);
+      c.stroke();
+      c.restore();
+
+      c.restore(); // สิ้นสุด clip ลำตัว
+
+      // 3) ปากบึ้งสุดน่ารัก + รูจมูกจิ๋ว
+      c.save();
+      c.lineCap = 'round';
+      c.strokeStyle = 'rgba(246, 240, 228, 0.72)';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(ox + 33, oy - 32);
+      c.quadraticCurveTo(ox + 51, oy - 43, ox + 65.5, oy - 42.5);
+      c.stroke();
+
+      c.strokeStyle = 'rgba(66, 48, 38, 0.82)';
+      c.lineWidth = 1.65;
+      c.beginPath();
+      c.moveTo(ox + 32.5, oy - 30.8);
+      c.quadraticCurveTo(ox + 51, oy - 41.5, ox + 65.5, oy - 41.2);
+      c.stroke();
+
+      c.strokeStyle = 'rgba(130, 108, 92, 0.42)';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(ox + 37, oy - 28.5);
+      c.quadraticCurveTo(ox + 52, oy - 38, ox + 64, oy - 38.5);
+      c.stroke();
+
+      c.fillStyle = '#2d211b';
+      c.beginPath();
+      c.ellipse(ox + 54.5, oy - 55, 1.8, 1.25, -0.25, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = 'rgba(245, 240, 228, 0.65)';
+      c.beginPath();
+      c.arc(ox + 55.4, oy - 56.1, 0.75, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // 4) แขนหน้าสั้นป้อม + นิ้วมือ 3 นิ้ว
+      c.save();
+      c.fillStyle = 'rgba(58, 44, 38, 0.38)';
+      c.beginPath();
+      c.moveTo(ox - 10, oy - 26);
+      c.quadraticCurveTo(ox - 20, oy - 6, ox - 4, oy + 4);
+      c.lineTo(ox + 28, oy + 2);
+      c.quadraticCurveTo(ox + 10, oy - 8, ox + 2, oy - 24);
+      c.closePath();
+      c.fill();
+      c.restore();
+
+      function traceArm() {
+        c.beginPath();
+        c.moveTo(ox - 8, oy - 32);
+        c.bezierCurveTo(ox - 20, oy - 22, ox - 22, oy - 6, ox - 8, oy + 1);
+        c.bezierCurveTo(ox + 2, oy + 5, ox + 16, oy + 3, ox + 22, oy - 1);
+        c.lineTo(ox + 36, oy - 3.5);
+        c.lineTo(ox + 24, oy + 1.2);
+        c.lineTo(ox + 33, oy + 3.2);
+        c.lineTo(ox + 20, oy + 3.5);
+        c.lineTo(ox + 25, oy + 7.2);
+        c.lineTo(ox + 12, oy + 5.2);
+        c.bezierCurveTo(ox + 2, oy + 5, ox - 6, oy - 2, ox - 4, oy - 11);
+        c.bezierCurveTo(ox - 2, oy - 18, ox + 4, oy - 24, ox + 2, oy - 30);
+        c.closePath();
+      }
+
+      c.save();
+      traceArm();
+      const armG = c.createLinearGradient(ox - 14, oy - 30, ox + 12, oy + 6);
+      armG.addColorStop(0, '#ddd3c4');
+      armG.addColorStop(0.55, '#c8bcb0');
+      armG.addColorStop(1, '#9a8c82');
+      c.fillStyle = armG;
+      c.fill();
+      c.clip();
+      for (let i = 0; i < 240; i++) {
+        c.fillStyle = rng() > 0.5 ? 'rgba(252,248,238,0.38)' : 'rgba(92,70,58,0.28)';
+        c.fillRect(ox - 20 + rng() * 58, oy - 32 + rng() * 40, 1.0, 1.0);
+      }
+      c.restore();
+
+      c.save();
+      c.strokeStyle = 'rgba(72, 56, 48, 0.42)';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.moveTo(ox - 16, oy - 16);
+      c.quadraticCurveTo(ox - 18, oy - 2, ox - 4, oy + 3);
+      c.quadraticCurveTo(ox + 8, oy + 5, ox + 20, oy + 3);
+      c.stroke();
+      c.restore();
+
+      // 5) โหนกคิ้วนูนรอบตาขวาหลัก
+      c.save();
+      const browG = c.createRadialGradient(ox + 32, oy - 68, 2, ox + 31, oy - 63, 16);
+      browG.addColorStop(0, '#dad7ae');
+      browG.addColorStop(0.65, '#a8a27c');
+      browG.addColorStop(1, 'rgba(130, 118, 96, 0)');
+      c.fillStyle = browG;
+      c.beginPath();
+      c.ellipse(ox + 31, oy - 63, 16, 14.5, -0.08, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // 6) เส้นไหมเรืองแสงบางๆ เฉพาะขอบสันหลัง
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.lineWidth = 0.55;
+      for (let i = 0; i < 42; i++) {
+        const t = i / 42;
+        const bx = lerp(ox - 62, ox + 48, t);
+        const by = oy - 56 - Math.sin(t * Math.PI) * 26 + (t > 0.65 ? (t - 0.65) * 20 : 0);
+        c.strokeStyle = `rgba(255, 245, 210, ${0.12 + rng() * 0.22})`;
+        c.beginPath();
+        c.moveTo(bx, by);
+        c.lineTo(bx + (rng() - 0.5) * 4, by - (2.5 + rng() * 5.5));
+        c.stroke();
+      }
+      c.restore();
+
+      // เงาสะท้อนบนใบบัว
+      const refOff = document.createElement('canvas');
+      refOff.width = off.width;
+      refOff.height = Math.floor(68 * S);
+      const rc = refOff.getContext('2d');
+      rc.save();
+      rc.translate(0, 6 * S);
+      rc.scale(1, -0.38);
+      rc.globalAlpha = 0.34;
+      rc.drawImage(off, 0, -oy * S);
+      rc.restore();
+      rc.globalCompositeOperation = 'destination-in';
+      const rg = rc.createLinearGradient(0, 0, 0, refOff.height);
+      rg.addColorStop(0, 'rgba(255,255,255,0.82)');
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      rc.fillStyle = rg;
+      rc.fillRect(0, 0, refOff.width, refOff.height);
+
+      return { img: off, ref: refOff, w: fw, h: fh, ox, oy, eyeX: 31, eyeY: -62 };
+    }
+
+    // =========================================================================
+    // 4. BAKE ปีกผีเสื้อ 2 โทนสี (มุก-โอรส & ฟ้า-ทอง)
+    // =========================================================================
+    function bakeButterflyWing(accentRGB, seed) {
+      const rng = mulberry32(seed);
+      const S = 2;
+      const ww = 76, wh = 90;
+      const off = document.createElement('canvas');
+      off.width = ww * S;
+      off.height = wh * S;
+      const c = off.getContext('2d');
+      c.scale(S, S);
+      const ax = 6, ay = 48;
+
+      c.save();
+      c.beginPath();
+      c.moveTo(ax, ay - 2);
+      c.bezierCurveTo(ax + 14, ay - 46, ax + 58, ay - 48, ax + 62, ay - 18);
+      c.bezierCurveTo(ax + 60, ay - 2, ax + 34, ay + 4, ax + 14, ay + 2);
+      c.bezierCurveTo(ax + 40, ay + 5, ax + 48, ay + 30, ax + 28, ay + 36);
+      c.bezierCurveTo(ax + 12, ay + 38, ax + 2, ay + 22, ax, ay + 4);
+      c.closePath();
+
+      const wg = c.createRadialGradient(ax + 14, ay - 6, 4, ax + 30, ay - 4, 56);
+      wg.addColorStop(0, 'rgba(255, 250, 236, 0.92)');
+      wg.addColorStop(0.5, 'rgba(186, 232, 255, 0.72)');
+      wg.addColorStop(0.82, rgba(accentRGB, 0.78));
+      wg.addColorStop(1, 'rgba(255, 232, 236, 0.94)');
+      c.fillStyle = wg;
+      c.fill();
+
+      c.clip();
+      for (let i = 0; i < 420; i++) {
+        c.fillStyle = rng() > 0.4
+          ? `rgba(255, 252, 240, ${0.35 + rng() * 0.55})`
+          : rgba(accentRGB, 0.28 + rng() * 0.48);
+        c.fillRect(ax + rng() * 60, ay - 44 + rng() * 82, 1.0, 1.0);
+      }
+      c.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+      c.lineWidth = 0.75;
+      for (const [vx, vy] of [[54, -28], [58, -12], [44, -2], [38, 18], [24, 30]]) {
+        c.beginPath();
+        c.moveTo(ax, ay);
+        c.quadraticCurveTo(ax + vx * 0.5, ay + vy * 0.4, ax + vx, ay + vy);
+        c.stroke();
+      }
+      c.restore();
+
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = 'rgba(255, 238, 232, 0.72)';
+      c.lineWidth = 1.0;
+      c.beginPath();
+      c.moveTo(ax, ay - 2);
+      c.bezierCurveTo(ax + 14, ay - 46, ax + 58, ay - 48, ax + 62, ay - 18);
+      c.bezierCurveTo(ax + 60, ay - 2, ax + 34, ay + 4, ax + 14, ay + 2);
+      c.bezierCurveTo(ax + 40, ay + 5, ax + 48, ay + 30, ax + 28, ay + 36);
+      c.bezierCurveTo(ax + 12, ay + 38, ax + 2, ay + 22, ax, ay + 4);
+      c.stroke();
+      c.restore();
+
+      return { img: off, w: ww, h: wh, ax, ay };
+    }
+
+    // =========================================================================
+    // 5. ปลาคาร์ปใต้ผิวน้ำรอบใบบัว
+    // =========================================================================
+    function createKoi(idx) {
+      const types = [
+        { body: '#f5f2eb', spot: '#f2553a', fin: 'rgba(255, 226, 214, 0.36)' },
+        { body: '#f8cb4c', spot: '#ff8e28', fin: 'rgba(255, 234, 152, 0.38)' },
+        { body: '#eaf4f8', spot: '#eb4b32', ink: '#17202b', fin: 'rgba(220, 240, 255, 0.34)' }
+      ];
+      const theme = types[idx % types.length];
+      const angle = (idx / 3) * Math.PI * 2 + rand(-0.4, 0.4);
+      const orbitR = Math.min(W, H) * rand(0.32, 0.44);
+      const startX = W * 0.5 + Math.cos(angle) * orbitR;
+      const startY = H * 0.50 + Math.sin(angle) * orbitR * 0.46;
+
+      const segCount = 13;
+      const segLen = Math.max(4.4, rand(5.2, 6.6) * (Math.min(W, H) / 850));
+      const segs = [];
+      for (let i = 0; i < segCount; i++) segs.push({ x: startX - i * segLen, y: startY });
+
+      return {
+        theme, segs, segLen,
+        dir: angle + Math.PI * 0.5,
+        speed: rand(32, 46),
+        turnBias: (idx % 2 === 0 ? 1 : -1),
+        phase: rand(0, Math.PI * 2),
+        size: rand(0.85, 1.1) * clamp(Math.min(W, H) / 820, 0.72, 1.15)
+      };
+    }
+
+    function updateKoi(koi, dt, t) {
+      const head = koi.segs[0];
+      let targetX = W * 0.5 + Math.cos(t * 0.21 * koi.turnBias + koi.phase) * Math.min(W * 0.41, 390);
+      let targetY = H * 0.50 + Math.sin(t * 0.21 * koi.turnBias + koi.phase) * Math.min(H * 0.23, 200);
+
+      if (t < attractPoint.until) {
+        const dA = Math.hypot(attractPoint.x - head.x, attractPoint.y - head.y);
+        if (dA > 45 && dA < 380) { targetX = attractPoint.x; targetY = attractPoint.y; }
+      }
+
+      const desired = Math.atan2(targetY - head.y, targetX - head.x);
+      const diff = Math.atan2(Math.sin(desired - koi.dir), Math.cos(desired - koi.dir));
+      koi.dir += clamp(diff, -1.3 * dt, 1.3 * dt);
+
+      const wiggle = Math.sin(t * 5.2 + koi.phase) * 0.14;
+      head.x += Math.cos(koi.dir + wiggle) * koi.speed * dt;
+      head.y += Math.sin(koi.dir + wiggle) * koi.speed * dt;
+
+      for (let i = 1; i < koi.segs.length; i++) {
+        const prev = koi.segs[i - 1], cur = koi.segs[i];
+        const a = Math.atan2(prev.y - cur.y, prev.x - cur.x);
+        const wave = Math.sin(t * 6.5 - i * 0.55 + koi.phase) * (i / koi.segs.length) * 0.085;
+        cur.x = prev.x - Math.cos(a + wave) * koi.segLen;
+        cur.y = prev.y - Math.sin(a + wave) * koi.segLen;
+      }
+    }
+
+    function drawKoi(koi, t, alpha) {
+      if (alpha <= 0.01) return;
+      const segs = koi.segs, s = koi.size;
+      const widths = [7.2, 10.8, 11.8, 11.0, 9.6, 8.2, 6.8, 5.4, 4.0, 2.9, 2.1, 1.5, 1.0];
+
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.66;
+
+      ctx.save();
+      ctx.translate(5 * s, 12 * s);
+      ctx.fillStyle = 'rgba(2, 6, 18, 0.38)';
+      ctx.beginPath();
+      for (let i = 0; i < segs.length; i++) {
+        const r = widths[i] * s;
+        ctx.moveTo(segs[i].x + r, segs[i].y);
+        ctx.arc(segs[i].x, segs[i].y, r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.restore();
+
+      const pNode = segs[2];
+      const pAng = Math.atan2(segs[1].y - segs[3].y, segs[1].x - segs[3].x);
+      const flap = Math.sin(t * 5.2 + koi.phase) * 0.22;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(pNode.x, pNode.y);
+        ctx.rotate(pAng + side * (1.08 + flap * side));
+        ctx.fillStyle = koi.theme.fin;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(10 * s, -6 * s * side, 22 * s, -4 * s * side, 24 * s, 3 * s * side);
+        ctx.bezierCurveTo(15 * s, 8 * s * side, 6 * s, 5 * s * side, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const tail = segs[segs.length - 1], prevTail = segs[segs.length - 2];
+      const tailAng = Math.atan2(tail.y - prevTail.y, tail.x - prevTail.x);
+      ctx.save();
+      ctx.translate(tail.x, tail.y);
+      ctx.rotate(tailAng);
+      ctx.fillStyle = koi.theme.fin;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(12 * s, -12 * s, 23 * s, -9 * s);
+      ctx.quadraticCurveTo(14 * s, 0, 23 * s, 9 * s);
+      ctx.quadraticCurveTo(12 * s, 12 * s, 0, 0);
+      ctx.fill();
+      ctx.restore();
+
+      const leftPts = [], rightPts = [];
+      for (let i = 0; i < segs.length; i++) {
+        const cur = segs[i];
+        const next = segs[Math.min(segs.length - 1, i + 1)];
+        const prev = segs[Math.max(0, i - 1)];
+        const ang = Math.atan2(prev.y - next.y, prev.x - next.x);
+        const perp = ang + Math.PI * 0.5;
+        const w = widths[i] * s;
+        leftPts.push({ x: cur.x + Math.cos(perp) * w, y: cur.y + Math.sin(perp) * w });
+        rightPts.push({ x: cur.x - Math.cos(perp) * w, y: cur.y - Math.sin(perp) * w });
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(segs[0].x + Math.cos(pAng) * 8 * s, segs[0].y + Math.sin(pAng) * 8 * s);
+      for (let i = 0; i < leftPts.length; i++) ctx.lineTo(leftPts[i].x, leftPts[i].y);
+      for (let i = rightPts.length - 1; i >= 0; i--) ctx.lineTo(rightPts[i].x, rightPts[i].y);
+      ctx.closePath();
+      ctx.fillStyle = koi.theme.body;
+      ctx.fill();
+
+      ctx.clip();
+      for (const sn of [1, 4, 7]) {
+        const n = segs[sn];
+        ctx.fillStyle = koi.theme.spot;
+        ctx.beginPath();
+        ctx.ellipse(n.x, n.y, widths[sn] * s * 0.95, widths[sn] * s * 0.72, pAng + sn, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (koi.theme.ink) {
+        ctx.fillStyle = koi.theme.ink;
+        ctx.beginPath();
+        ctx.arc(segs[3].x + 2, segs[3].y - 2, 3.4 * s, 0, Math.PI * 2);
+        ctx.arc(segs[6].x - 1, segs[6].y + 1, 2.6 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. จัดวางฉากดงดอกบัว 5 ชั้นเต็มผิวน้ำ + ฉากหลังกึ่งรกแต่ไม่รก
+    // =========================================================================
+    function initScene() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      if (lotusSprites.length === 0) {
+        lotusSprites = [
+          bakeTrueLotus(LOTUS_PALETTES[0], 111, 1.02),
+          bakeTrueLotus(LOTUS_PALETTES[1], 222, 1.00),
+          bakeTrueLotus(LOTUS_PALETTES[2], 333, 0.96),
+          bakeTrueLotus(LOTUS_PALETTES[3], 444, 1.04),
+          bakeTrueLotus(LOTUS_PALETTES[0], 555, 0.74),
+          bakeTrueLotus(LOTUS_PALETTES[1], 666, 0.78)
+        ];
+        padSprite = bakeHeroLilyPad();
+        frogSprite = bakeRealisticDesertRainFrog();
+        butterflyWingA = bakeButterflyWing([255, 148, 168], 9901);
+        butterflyWingB = bakeButterflyWing([145, 225, 255], 5521);
+      }
+
+      const unit = Math.min(W, H) / 760;
+
+      // ดวงดาวนุ่มๆ บนท้องฟ้ายามค่ำ
+      stars = [];
+      for (let i = 0; i < 42; i++) {
+        stars.push({
+          x: rand(0.02, 0.98) * W,
+          y: rand(0.02, 0.42) * H,
+          r: rand(0.6, 1.7),
+          phase: rand(0, Math.PI * 2),
+          speed: rand(1.0, 2.8)
+        });
+      }
+
+      // กอหญ้าน้ำ / ต้นกก พลิ้วริมซ้าย-ขวา (สร้างอารมณ์ "กึ่งรกแต่ไม่รก" สวยเป็นธรรมชาติ)
+      reeds = [];
+      const addReedCluster = (side, count) => {
+        for (let i = 0; i < count; i++) {
+          const edgeFrac = side < 0 ? rand(-0.02, 0.16) : rand(0.84, 1.02);
+          reeds.push({
+            x: edgeFrac * W,
+            y: H * rand(0.56, 0.98),
+            h: H * rand(0.18, 0.36),
+            lean: side * rand(-42, -10) * unit + rand(-18, 18) * unit,
+            thick: rand(1.6, 3.6) * unit,
+            hasCattail: i % 4 === 1,
+            side,
+            depth: rand(0.3, 0.95),
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+      };
+      addReedCluster(-1, 16);
+      addReedCluster(1, 16);
+
+      // แถวดอกบัว 5 ชั้น เต็มพื้นผิวน้ำจากแนวขอบน้ำไกล (0.54*H) ลงมาถึงหน้าจอ (0.93*H)
+      gardenFlowers = [];
+
+      // ชั้นที่ 1: ไกลสุดริมขอบสระ
+      const row1 = [
+        { nx: 0.06, stemF: 0.04, sc: 0.44, sp: 2 },
+        { nx: 0.16, stemF: 0.05, sc: 0.46, sp: 0 },
+        { nx: 0.27, stemF: 0.04, sc: 0.44, sp: 3 },
+        { nx: 0.38, stemF: 0.05, sc: 0.48, sp: 1 },
+        { nx: 0.50, stemF: 0.05, sc: 0.46, sp: 0 },
+        { nx: 0.62, stemF: 0.04, sc: 0.48, sp: 2 },
+        { nx: 0.74, stemF: 0.05, sc: 0.45, sp: 1 },
+        { nx: 0.85, stemF: 0.04, sc: 0.46, sp: 0 },
+        { nx: 0.95, stemF: 0.04, sc: 0.42, sp: 4 }
+      ];
+
+      // ชั้นที่ 2: กลาง-ไกล (รวมดอกแดงเด่นชูสูงซ้ายกลางตามสเก็ตช์!)
+      const row2 = [
+        { nx: 0.03, stemF: 0.08, sc: 0.62, sp: 1 },
+        { nx: 0.13, stemF: 0.09, sc: 0.66, sp: 2 },
+        { nx: 0.28, stemF: 0.24, sc: 0.96, sp: 0 }, // ดอกแดงเด่นชูสูงซ้ายกลาง!
+        { nx: 0.42, stemF: 0.10, sc: 0.68, sp: 3 },
+        { nx: 0.55, stemF: 0.11, sc: 0.72, sp: 1 },
+        { nx: 0.68, stemF: 0.13, sc: 0.74, sp: 0 },
+        { nx: 0.81, stemF: 0.10, sc: 0.70, sp: 2 },
+        { nx: 0.93, stemF: 0.09, sc: 0.64, sp: 5 }
+      ];
+
+      // ชั้นที่ 3: กลางสระ (ชิดแน่น)
+      const row3 = [
+        { nx: 0.08, stemF: 0.08, sc: 0.78, sp: 0 },
+        { nx: 0.20, stemF: 0.09, sc: 0.82, sp: 3 },
+        { nx: 0.34, stemF: 0.10, sc: 0.84, sp: 1 },
+        { nx: 0.48, stemF: 0.09, sc: 0.86, sp: 0 },
+        { nx: 0.61, stemF: 0.10, sc: 0.84, sp: 2 },
+        { nx: 0.74, stemF: 0.09, sc: 0.82, sp: 1 },
+        { nx: 0.87, stemF: 0.08, sc: 0.80, sp: 0 },
+        { nx: 0.97, stemF: 0.07, sc: 0.74, sp: 3 }
+      ];
+
+      // ชั้นที่ 4: ค่อนข้างใกล้
+      const row4 = [
+        { nx: 0.04, stemF: 0.06, sc: 0.92, sp: 2 },
+        { nx: 0.16, stemF: 0.07, sc: 0.94, sp: 0 },
+        { nx: 0.29, stemF: 0.06, sc: 0.92, sp: 1 },
+        { nx: 0.42, stemF: 0.07, sc: 0.96, sp: 3 },
+        { nx: 0.56, stemF: 0.07, sc: 0.98, sp: 0 },
+        { nx: 0.70, stemF: 0.06, sc: 0.94, sp: 1 },
+        { nx: 0.83, stemF: 0.07, sc: 0.92, sp: 2 },
+        { nx: 0.95, stemF: 0.06, sc: 0.88, sp: 0 }
+      ];
+
+      // ชั้นที่ 5: หน้าสุดริมล่างสระ (ชิดแน่นเต็มผิวน้ำเลย!)
+      const row5 = [
+        { nx: 0.10, stemF: 0.04, sc: 1.02, sp: 0 },
+        { nx: 0.24, stemF: 0.03, sc: 1.04, sp: 2 },
+        { nx: 0.38, stemF: 0.05, sc: 1.06, sp: 1 },
+        { nx: 0.52, stemF: 0.05, sc: 1.08, sp: 0 },
+        { nx: 0.66, stemF: 0.04, sc: 1.02, sp: 3 },
+        { nx: 0.80, stemF: 0.04, sc: 1.04, sp: 1 },
+        { nx: 0.92, stemF: 0.03, sc: 0.98, sp: 0 }
+      ];
+
+      function pushRow(specs, depth, wyFrac, rowAlpha) {
+        for (const s of specs) {
+          const x = s.nx * W + rand(-8, 8);
+          const wy = H * wyFrac + rand(-5, 5);
+          const stemH = s.stemF * H;
+          const fy = wy - stemH;
+          const side = s.nx < 0.5 ? -1 : 1;
+          const distFromCenter = Math.abs(s.nx - 0.5);
+          const partDist = W * (0.58 + (0.5 - distFromCenter) * 0.48 + depth * 0.22);
+
+          gardenFlowers.push({
+            x, fy, wy, stemH,
+            sc: s.sc * unit * (W > H ? 1.06 : 0.92),
+            depth, side, partDist, rowAlpha,
+            sprite: lotusSprites[s.sp],
+            phase: rand(0, Math.PI * 2),
+            lean: rand(-9, 9) * unit,
+            flip: Math.random() < 0.5 ? 1 : -1
+          });
+        }
+      }
+
+      pushRow(row1, 0.18, 0.56, 0.68);
+      pushRow(row2, 0.38, 0.64, 0.84);
+      pushRow(row3, 0.60, 0.73, 0.94);
+      pushRow(row4, 0.82, 0.82, 0.98);
+      pushRow(row5, 1.00, 0.91, 1.00);
+      gardenFlowers.sort((a, b) => a.depth - b.depth);
+
+      // ผีเสื้อ 2 ตัว (ซ้ายบนใหญ่ + ขวาล่าง/กลางเล็ก)
+      butterflies = [
+        {
+          homeX: W * 0.20, homeY: H * 0.22, x: W * 0.20, y: H * 0.22,
+          ampX: Math.min(W * 0.10, 90), ampY: Math.min(H * 0.05, 38),
+          speed: 0.55, flapSpeed: 8.5, angle: -0.12, phase: 0.4,
+          scale: clamp(unit * 0.94, 0.70, 1.12), wing: butterflyWingA
+        },
+        {
+          homeX: W * 0.64, homeY: H * 0.34, x: W * 0.64, y: H * 0.34,
+          ampX: Math.min(W * 0.09, 80), ampY: Math.min(H * 0.045, 34),
+          speed: 0.68, flapSpeed: 9.8, angle: 0.15, phase: 2.8,
+          scale: clamp(unit * 0.64, 0.48, 0.78), wing: butterflyWingB
+        }
+      ];
+
+      // แมลงปอ 2 ตัว (ขวาบน + ซ้ายกลาง)
+      dragonflies = [
+        {
+          x: W * 0.80, y: H * 0.22, tx: W * 0.78, ty: H * 0.24,
+          vx: 0, vy: 0, angle: Math.PI - 0.25, hoverUntil: 1.5, phase: 1.2,
+          zoneX: [0.58, 0.90], zoneY: [0.13, 0.38],
+          hueA: '#96f2ff', hueB: '#ffe49e',
+          scale: clamp(unit * 1.02, 0.76, 1.18)
+        },
+        {
+          x: W * 0.34, y: H * 0.33, tx: W * 0.38, ty: H * 0.30,
+          vx: 0, vy: 0, angle: 0.2, hoverUntil: 2.3, phase: 4.1,
+          zoneX: [0.14, 0.52], zoneY: [0.24, 0.46],
+          hueA: '#a5ffda', hueB: '#8ee6ff',
+          scale: clamp(unit * 0.76, 0.56, 0.90)
+        }
+      ];
+
+      // หิ่งห้อยและประกายวิ้งๆ 108 ดวง (มีออร่าฟุ้งละมุน + ดาววิ้ง)
+      fireflies = [];
+      for (let i = 0; i < 108; i++) {
+        const isLow = i < 55; // ครึ่งหนึ่งลอยคลออยู่แถวดงดอกบัวและกอหญ้า
+        fireflies.push({
+          x: rand(0, W),
+          y: isLow ? rand(H * 0.44, H * 0.92) : rand(H * 0.05, H * 0.55),
+          r: rand(1.0, 2.6),
+          vx: rand(-11, 11),
+          vy: rand(-10, -2),
+          isStar: i % 5 === 0,
+          hasHalo: i % 3 === 0,
+          hue: i % 6 === 0 ? rand(175, 200) : (i % 7 === 0 ? rand(118, 150) : rand(42, 56)),
+          phase: rand(0, Math.PI * 2),
+          speed: rand(1.4, 3.8)
+        });
+      }
+
+      waterGlints = [];
+      for (let i = 0; i < 58; i++) {
+        waterGlints.push({
+          x: rand(0, W),
+          y: rand(H * 0.50, H * 0.98),
+          w: rand(10, 38),
+          h: rand(1.0, 2.2),
+          phase: rand(0, Math.PI * 2),
+          speed: rand(1.5, 3.4)
+        });
+      }
+
+      koiList = [createKoi(0), createKoi(1), createKoi(2)];
+    }
+
+    // =========================================================================
+    // 7. ฉากหลังยามค่ำ (ดาว + แนวป่าหมอกไกล + ผิวน้ำ + กอหญ้าน้ำ)
+    // =========================================================================
+    function drawCoolNightBackground(t, zEase) {
+      const waterY = lerp(H * 0.49, H * 0.16, zEase);
+
+      // ท้องฟ้าโทนเย็นเข้ม
+      const skyG = ctx.createLinearGradient(0, 0, 0, waterY + 26);
+      skyG.addColorStop(0, '#070b1f');
+      skyG.addColorStop(0.5, zEase < 0.5 ? '#12193f' : '#0b1834');
+      skyG.addColorStop(1, '#142148');
+      ctx.fillStyle = skyG;
+      ctx.fillRect(0, 0, W, waterY + 26);
+
+      // ดวงดาวระยิบเบาๆ ด้านบน
+      ctx.save();
+      for (const st of stars) {
+        if (st.y > waterY - 8) continue;
+        const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * st.speed + st.phase));
+        ctx.fillStyle = `rgba(220, 236, 255, ${tw * 0.55 * (1 - zEase * 0.45)})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // แนวเนินป่าและพุ่มไม้ไกลๆ ในสายหมอก (เพิ่มความลึกของพื้นหลังให้ดูมีมิติ กึ่งรกแต่ไม่รก!)
+      const bgAlpha = 1 - zEase * 0.72;
+      if (bgAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = bgAlpha;
+
+        // หมอกแสงเย็นตรงแนวขอบสระ
+        const mistG = ctx.createRadialGradient(W * 0.52, waterY, 16, W * 0.52, waterY, Math.max(W, H) * 0.56);
+        mistG.addColorStop(0, 'rgba(72, 108, 178, 0.26)');
+        mistG.addColorStop(0.6, 'rgba(42, 68, 128, 0.10)');
+        mistG.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = mistG;
+        ctx.fillRect(0, 0, W, waterY + 40);
+
+        // เงาป่าชั้นไกลสุด
+        ctx.fillStyle = 'rgba(11, 18, 42, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(0, waterY + 4);
+        for (let x = 0; x <= W + 40; x += 28) {
+          const ridge = Math.sin(x * 0.0085 + 0.5) * 26 + Math.cos(x * 0.021) * 14 + Math.sin(x * 0.048) * 6;
+          ctx.lineTo(x, waterY - 22 - Math.abs(ridge));
+        }
+        ctx.lineTo(W, waterY + 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // เงาพุ่มไม้ริมฝั่งชั้นใกล้เข้ามาอีกนิด
+        ctx.fillStyle = 'rgba(8, 15, 34, 0.84)';
+        ctx.beginPath();
+        ctx.moveTo(0, waterY + 5);
+        for (let x = 0; x <= W + 30; x += 22) {
+          const edgeHeight = Math.pow(Math.abs(x / W - 0.5) * 2, 1.8) * 44;
+          const bush = Math.sin(x * 0.032 + 1.4) * 11 + Math.cos(x * 0.075) * 5;
+          ctx.lineTo(x, waterY - 6 - edgeHeight - Math.abs(bush));
+        }
+        ctx.lineTo(W, waterY + 5);
+        ctx.closePath();
+        ctx.fill();
+
+        // กิ่งหลิวอ่อนๆ ห้อยลงมาจากมุมซ้ายบนเบาๆ
+        ctx.strokeStyle = 'rgba(12, 22, 48, 0.65)';
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < 5; i++) {
+          const sx = W * (0.02 + i * 0.036);
+          const len = H * (0.14 + (i % 3) * 0.06);
+          const sway = Math.sin(t * 0.7 + i) * 9;
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.quadraticCurveTo(sx + 10 + sway * 0.5, len * 0.5, sx + 18 + sway, len);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // ผิวน้ำโทนน้ำเงิน-เทอร์ควอยซ์เข้ม
+      const waterG = ctx.createLinearGradient(0, waterY, 0, H);
+      waterG.addColorStop(0, zEase < 0.5 ? '#102044' : '#0c233a');
+      waterG.addColorStop(0.45, zEase < 0.5 ? '#091532' : '#091b30');
+      waterG.addColorStop(1, '#040a18');
+      ctx.fillStyle = waterG;
+      ctx.fillRect(0, waterY, W, H - waterY);
+
+      // แสงสะท้อนและคลื่นบนผิวน้ำ
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      const sunWaterG = ctx.createRadialGradient(W * 0.72, waterY + H * 0.14, 10, W * 0.62, waterY + H * 0.28, Math.max(W, H) * 0.48);
+      sunWaterG.addColorStop(0, `rgba(255, 220, 140, ${lerp(0.16, 0.11, zEase)})`);
+      sunWaterG.addColorStop(0.45, `rgba(110, 185, 235, ${lerp(0.09, 0.09, zEase)})`);
+      sunWaterG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sunWaterG;
+      ctx.fillRect(0, waterY, W, H - waterY);
+
+      const waveRows = zEase > 0.2 ? 12 : 9;
+      for (let i = 0; i < waveRows; i++) {
+        const wy = waterY + ((i + 0.5) / waveRows) * (H - waterY);
+        ctx.strokeStyle = `rgba(120, 195, 240, ${lerp(0.055, 0.075, zEase)})`;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 44) {
+          const dy = Math.sin(x * 0.013 + t * 0.95 + i * 1.5) * 6.5
+                   + Math.cos(x * 0.025 - t * 0.7 + i) * 3.2;
+          if (x === 0) ctx.moveTo(x, wy + dy);
+          else ctx.lineTo(x, wy + dy);
+        }
+        ctx.stroke();
+      }
+
+      for (const gl of waterGlints) {
+        const gy = lerp(gl.y, waterY + ((gl.y - H * 0.50) / (H * 0.50)) * (H - waterY), zEase);
+        const tw = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(t * gl.speed + gl.phase), 2);
+        ctx.fillStyle = `rgba(205, 235, 255, ${tw * 0.26})`;
+        ctx.beginPath();
+        ctx.ellipse(gl.x + Math.sin(t * 0.9 + gl.phase) * 6, gy, gl.w, gl.h, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // วาดกอหญ้าน้ำ / ต้นกก พลิ้วริมซ้าย-ขวา (แหวกออกพร้อมดงดอกบัว)
+    function drawEdgeReeds(t, zEase) {
+      const alpha = clamp(1 - zEase * 1.15, 0, 1);
+      if (alpha <= 0.01) return;
+
+      ctx.save();
+      for (const rd of reeds) {
+        const push = rd.side * W * 0.35 * easeInOutCubic(zEase);
+        const sway = Math.sin(t * 1.15 + rd.phase) * 11;
+        const bx = rd.x + push;
+        const by = rd.y;
+        const tx = bx + rd.lean + sway;
+        const ty = by - rd.h;
+        const mx = (bx + tx) * 0.5 + rd.lean * 0.25;
+        const my = (by + ty) * 0.52;
+
+        ctx.globalAlpha = alpha * (0.45 + rd.depth * 0.42);
+        const g = ctx.createLinearGradient(bx, by, tx, ty);
+        g.addColorStop(0, '#091b26');
+        g.addColorStop(0.65, '#19453c');
+        g.addColorStop(1, '#317054');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = rd.thick;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(mx, my, tx, ty);
+        ctx.stroke();
+
+        // ดอกธูปฤาษี / ต้นกกตรงปลายบางต้น
+        if (rd.hasCattail) {
+          const ang = Math.atan2(ty - my, tx - mx);
+          const cx = lerp(mx, tx, 0.72);
+          const cy = lerp(my, ty, 0.72);
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang + Math.PI * 0.5);
+          ctx.fillStyle = '#3b241d';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rd.thick * 1.55, rd.h * 0.075, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawDiagonalLightRays(t, zEase) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const ox = W * 0.96, oy = -H * 0.06;
+      const baseAngle = Math.PI * 0.72;
+
+      for (let i = 0; i < 6; i++) {
+        const ang = baseAngle + (i - 2.5) * 0.095 + Math.sin(t * 0.35 + i) * 0.015;
+        const len = Math.hypot(W, H) * 1.08;
+        const halfW = (0.025 + (i % 3) * 0.014) * Math.max(W, H);
+        const pulse = 0.75 + 0.25 * Math.sin(t * 0.65 + i * 1.6);
+        const alpha = lerp(0.070, 0.056, zEase) * pulse;
+
+        const ex = ox + Math.cos(ang) * len;
+        const ey = oy + Math.sin(ang) * len;
+        const px = -Math.sin(ang), py = Math.cos(ang);
+
+        const rg = ctx.createLinearGradient(ox, oy, ex, ey);
+        rg.addColorStop(0, `rgba(255, 224, 138, ${alpha * 1.6})`);
+        rg.addColorStop(0.45, `rgba(255, 212, 128, ${alpha * 0.65})`);
+        rg.addColorStop(1, 'rgba(255, 200, 120, 0)');
+
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.moveTo(ox - px * 12, oy - py * 12);
+        ctx.lineTo(ox + px * 12, oy + py * 12);
+        ctx.lineTo(ex + px * halfW, ey + py * halfW);
+        ctx.lineTo(ex - px * halfW, ey - py * halfW);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const cornerGlow = ctx.createRadialGradient(W * 0.92, H * 0.02, 8, W * 0.92, H * 0.02, Math.min(W, H) * 0.48);
+      cornerGlow.addColorStop(0, `rgba(255, 232, 162, ${lerp(0.28, 0.20, zEase)})`);
+      cornerGlow.addColorStop(0.5, `rgba(255, 204, 118, ${lerp(0.09, 0.06, zEase)})`);
+      cornerGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = cornerGlow;
+      ctx.beginPath();
+      ctx.arc(W * 0.92, H * 0.02, Math.min(W, H) * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawNaturalStemAndReflection(fl, rootX, rootY, headX, headY, sc, alpha, bendSide, t) {
+      const mx = (rootX + headX) * 0.5 + bendSide * 10 * sc;
+      const my = (rootY + headY) * 0.52;
+      const sp = fl.sprite;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // เงาสะท้อนดอกบัวจริงกลับหัวบนผิวน้ำ
+      const rippleShift = Math.sin(t * 2.2 + fl.phase) * 3.0 * sc;
+      ctx.save();
+      ctx.translate(rootX + rippleShift, rootY + 4 * sc);
+      ctx.scale(fl.flip, 1);
+      ctx.globalAlpha = alpha * (0.38 + fl.depth * 0.28);
+      ctx.drawImage(sp.ref, -sp.ax * sc, 0, sp.w * sc, sp.refH * sc);
+      ctx.restore();
+
+      // วงน้ำรอบโคนก้าน
+      ctx.strokeStyle = `rgba(170, 224, 255, ${0.20 * alpha})`;
+      ctx.lineWidth = Math.max(0.65, 0.95 * sc);
+      ctx.beginPath();
+      ctx.ellipse(rootX, rootY, 17 * sc, 4.0 * sc, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // ก้านบัวเรียวธรรมชาติ
+      const stG = ctx.createLinearGradient(rootX, rootY, headX, headY);
+      stG.addColorStop(0, 'rgba(18, 64, 40, 0.92)');
+      stG.addColorStop(0.55, 'rgba(44, 124, 60, 0.94)');
+      stG.addColorStop(1, 'rgba(82, 174, 84, 0.96)');
+      ctx.strokeStyle = stG;
+      ctx.lineWidth = Math.max(1.8, 4.4 * sc);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(rootX, rootY);
+      ctx.quadraticCurveTo(mx, my, headX, headY);
+      ctx.stroke();
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(165, 245, 145, 0.24)';
+      ctx.lineWidth = Math.max(0.6, 1.1 * sc);
+      ctx.beginPath();
+      ctx.moveTo(rootX + 1.1 * sc, rootY);
+      ctx.quadraticCurveTo(mx + 1.1 * sc, my, headX + 1.1 * sc, headY);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawGardenCluster(t, zEase) {
+      if (zEase >= 0.985) return;
+
+      for (const fl of gardenFlowers) {
+        const localPart = easeInOutCubic(clamp(zEase * (0.88 + fl.depth * 0.45), 0, 1));
+        const fadeOut = clamp(1 - zEase * (1.16 - fl.depth * 0.14), 0, 1);
+        if (fadeOut <= 0.01) continue;
+
+        const sway = Math.sin(t * 1.05 + fl.phase) * (4.0 * fl.depth + 1.4);
+        const sc = fl.sc * (1 + localPart * (0.45 + fl.depth * 0.65));
+
+        const rootX = fl.x + fl.side * fl.partDist * localPart * 0.72;
+        const rootY = fl.wy + localPart * H * 0.24;
+        const headX = fl.x + fl.lean + sway + fl.side * fl.partDist * localPart;
+        const headY = fl.fy + Math.cos(t * 0.8 + fl.phase) * 2.0 + localPart * H * 0.10;
+
+        const sp = fl.sprite;
+        const rowAlpha = fadeOut * fl.rowAlpha;
+
+        drawNaturalStemAndReflection(fl, rootX, rootY, headX, headY + 4 * sc, sc, rowAlpha, fl.side * (0.4 + localPart * 1.6), t);
+
+        ctx.save();
+        ctx.translate(headX, headY);
+        ctx.rotate(fl.side * localPart * 0.30 + sway * 0.004);
+        ctx.scale(fl.flip, 1);
+        ctx.globalAlpha = rowAlpha;
+        ctx.drawImage(sp.img, -sp.ax * sc, -sp.ay * sc, sp.w * sc, sp.h * sc);
+        ctx.restore();
+      }
+    }
+
+    // ผีเสื้อหลายตัว & แมลงปอหลายตัว
+    function updateAndDrawButterflies(dt, t, alpha) {
+      if (alpha <= 0.01) return;
+      for (const b of butterflies) {
+        const nx = b.homeX + Math.sin(t * b.speed + b.phase) * b.ampX;
+        const ny = b.homeY + Math.sin(t * b.speed * 2 + b.phase) * b.ampY;
+        const vx = nx - b.x, vy = ny - b.y;
+        b.x = nx; b.y = ny;
+        b.angle = lerp(b.angle, clamp(vy * 0.06, -0.35, 0.35) + (vx < 0 ? -0.18 : 0.18), Math.min(1, dt * 4));
+
+        const wingScaleX = 0.24 + 0.76 * Math.abs(Math.sin(t * b.flapSpeed + b.phase));
+        const s = b.scale, sp = b.wing;
+
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.angle - 0.22);
+        ctx.globalAlpha = alpha;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 44 * s);
+        glow.addColorStop(0, 'rgba(255, 228, 224, 0.26)');
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 44 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.scale(-wingScaleX * 0.85 * s, s);
+        ctx.rotate(-0.18);
+        ctx.drawImage(sp.img, -sp.ax, -sp.ay, sp.w, sp.h);
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(255, 244, 232, 0.92)';
+        ctx.lineWidth = 2.0 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -10 * s); ctx.lineTo(0, 16 * s);
+        ctx.stroke();
+        ctx.lineWidth = 0.9 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, -10 * s); ctx.quadraticCurveTo(-8 * s, -22 * s, -14 * s, -20 * s);
+        ctx.moveTo(0, -10 * s); ctx.quadraticCurveTo(8 * s, -22 * s, 14 * s, -20 * s);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.scale(wingScaleX * s, s);
+        ctx.rotate(-0.12);
+        ctx.drawImage(sp.img, -sp.ax, -sp.ay, sp.w, sp.h);
+        ctx.restore();
+        ctx.restore();
+      }
+    }
+
+    function updateAndDrawDragonflies(dt, t, alpha) {
+      if (alpha <= 0.01) return;
+      for (const df of dragonflies) {
+        if (t > df.hoverUntil) {
+          df.tx = W * rand(df.zoneX[0], df.zoneX[1]);
+          df.ty = H * rand(df.zoneY[0], df.zoneY[1]);
+          df.hoverUntil = t + rand(2.2, 4.6);
+        }
+
+        const dx = df.tx - df.x, dy = df.ty - df.y, dist = Math.hypot(dx, dy);
+        if (dist > 5) {
+          const pull = Math.min(dist * 2.4, 175);
+          df.vx += ((dx / dist) * pull - df.vx * 3.5) * dt;
+          df.vy += ((dy / dist) * pull - df.vy * 3.5) * dt;
+          df.x += df.vx * dt; df.y += df.vy * dt;
+          if (Math.hypot(df.vx, df.vy) > 10) {
+            const targetA = Math.atan2(df.vy, df.vx);
+            const diff = Math.atan2(Math.sin(targetA - df.angle), Math.cos(targetA - df.angle));
+            df.angle += diff * Math.min(1, dt * 6.5);
+          }
+        } else {
+          df.vx *= 0.88; df.vy *= 0.88;
+        }
+
+        const hoverY = Math.sin(t * 4.8 + df.phase) * 3.5;
+        const s = df.scale;
+        const fl1 = Math.sin(t * 48 + df.phase) * 0.24;
+        const fl2 = Math.cos(t * 48 + df.phase) * 0.22;
+
+        ctx.save();
+        ctx.translate(df.x, df.y + hoverY);
+        ctx.rotate(df.angle);
+        ctx.scale(s, s);
+        ctx.globalAlpha = alpha;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const wings = [
+          { ox: 2,  len: 28, wid: 5.5, ang: -1.32 + fl1 },
+          { ox: 2,  len: 28, wid: 5.5, ang:  1.32 - fl1 },
+          { ox: -3, len: 24, wid: 5.8, ang: -1.66 + fl2 },
+          { ox: -3, len: 24, wid: 5.8, ang:  1.66 - fl2 }
+        ];
+        for (const w of wings) {
+          ctx.save();
+          ctx.translate(w.ox, 0);
+          ctx.rotate(w.ang);
+          const wg = ctx.createLinearGradient(0, 0, w.len, 0);
+          wg.addColorStop(0, 'rgba(185, 245, 255, 0.48)');
+          wg.addColorStop(0.65, 'rgba(255, 246, 215, 0.30)');
+          wg.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
+          ctx.fillStyle = wg;
+          ctx.strokeStyle = 'rgba(215, 250, 255, 0.65)';
+          ctx.lineWidth = 0.75;
+          ctx.beginPath();
+          ctx.ellipse(w.len * 0.5, 0, w.len * 0.52, w.wid * 0.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        const bg = ctx.createLinearGradient(10, 0, -30, 0);
+        bg.addColorStop(0, df.hueA);
+        bg.addColorStop(0.55, '#5ec4e8');
+        bg.addColorStop(1, df.hueB);
+        ctx.strokeStyle = bg;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(6, 0); ctx.lineTo(-29, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = df.hueA;
+        ctx.beginPath(); ctx.ellipse(3, 0, 5.2, 3.0, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d4faff';
+        ctx.beginPath(); ctx.arc(9.2, -1.6, 2.2, 0, Math.PI * 2); ctx.arc(9.2, 1.6, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // วาดใบบัวใบเดียว + น้อง Desert Rain Frog (ขยับเยื้องซ้ายบนใบบัว!)
+    function drawHeroPadAndDesertFrog(t, revealAlpha, padZoomScale) {
+      const cx = W * 0.5;
+      const cy = H * 0.47 + Math.sin(t * 1.15) * 3.5;
+      const targetPadRx = Math.min(W * 0.41, H * 0.35, 330);
+      const padScale = (targetPadRx / padSprite.rx) * padZoomScale;
+
+      ctx.save();
+      ctx.globalAlpha = revealAlpha;
+
+      // คลื่นน้ำรอบใบบัว
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 2; i++) {
+        const p = (t * 0.2 + i * 0.5) % 1;
+        const wrx = padSprite.rx * padScale * (0.98 + p * 0.68);
+        const wry = padSprite.ry * padScale * (0.98 + p * 0.68);
+        ctx.strokeStyle = `rgba(145, 240, 225, ${(1 - p) * 0.24 * revealAlpha})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 5 * padScale, wrx, wry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // ใบบัว
+      ctx.drawImage(
+        padSprite.img,
+        cx - padSprite.cx * padScale,
+        cy - padSprite.cy * padScale,
+        padSprite.w * padScale,
+        padSprite.h * padScale
+      );
+
+      // น้อง Desert Rain Frog (ขยับมาทางซ้ายเล็กน้อยให้คอมโพซิชันไม่แข็งทื่อ!)
+      const frogScale = padScale * 0.96;
+      const fx = cx - 64 * padScale;
+      const fy = cy + 8 * padScale;
+
+      const idleBreath = Math.sin(t * 3.0);
+      let sx = 1 + idleBreath * 0.022;
+      let sy = 1 - idleBreath * 0.018;
+      let hopY = 0;
+
+      if (frogState.puffT < 1) {
+        const p = frogState.puffT;
+        if (p < 0.25) {
+          const q = easeOutCubic(p / 0.25);
+          sx = 1 + 0.14 * q; sy = 1 + 0.10 * q;
+        } else if (p < 0.72) {
+          const q = (p - 0.25) / 0.47;
+          hopY = -Math.sin(q * Math.PI) * 26 * frogScale;
+          const puff = Math.sin(q * Math.PI);
+          sx = 1 + 0.14 - 0.06 * puff; sy = 1 + 0.10 + 0.04 * puff;
+        } else {
+          const q = (p - 0.72) / 0.28;
+          const settle = Math.sin(q * Math.PI);
+          sx = 1 + 0.09 * (1 - q) + 0.05 * settle; sy = 1 - 0.06 * settle;
+        }
+      }
+
+      frogState.hitX = fx;
+      frogState.hitY = fy - 38 * frogScale + hopY;
+      frogState.hitR = 76 * frogScale;
+
+      // เงาตกกระทบใต้ตัวน้องกบบนใบบัว
+      const shScale = Math.max(0.65, 1 + hopY / (110 * frogScale));
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 22, 14, 0.56)';
+      ctx.beginPath();
+      ctx.ellipse(fx - 2 * frogScale, fy - 1 * frogScale, 68 * frogScale * shScale * sx, 22 * frogScale * shScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = revealAlpha * 0.52 * shScale;
+      ctx.drawImage(
+        frogSprite.ref,
+        fx - frogSprite.ox * frogScale,
+        fy - 3 * frogScale,
+        frogSprite.w * frogScale,
+        68 * frogScale
+      );
+      ctx.restore();
+
+      // ตัวน้องกบ + ดวงตาสีเขียวมะกอกทองมันวาวกะพริบได้
+      ctx.save();
+      ctx.translate(fx, fy + hopY);
+      ctx.scale(frogScale * sx, frogScale * sy);
+
+      ctx.drawImage(frogSprite.img, -frogSprite.ox, -frogSprite.oy, frogSprite.w, frogSprite.h);
+
+      const ex = frogSprite.eyeX, ey = frogSprite.eyeY;
+      const blinkProg = frogState.blinkT > 0 ? Math.sin((frogState.blinkT / 0.17) * Math.PI) : 0;
+
+      ctx.save();
+      ctx.translate(ex, ey);
+
+      ctx.fillStyle = '#0d1410';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 12.2, 11.0, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(170, 212, 225, 0.45)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      const irisG = ctx.createRadialGradient(-1, -2.5, 1.2, 0, 0, 10.2);
+      irisG.addColorStop(0, '#dedfa0');
+      irisG.addColorStop(0.55, '#969c56');
+      irisG.addColorStop(0.86, '#4a5428');
+      irisG.addColorStop(1, '#1a2012');
+      ctx.fillStyle = irisG;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 9.8, 8.6, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#050806';
+      ctx.beginPath();
+      ctx.ellipse(0.4, 0.6, 7.2, 3.0, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(138, 144, 98, 0.62)';
+      ctx.beginPath();
+      ctx.ellipse(0, -5.8, 9.2, 4.0, -0.05, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 252, 0.96)';
+      ctx.beginPath();
+      ctx.ellipse(-2.4, -4.4, 3.4, 1.5, -0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(215, 240, 255, 0.55)';
+      ctx.beginPath();
+      ctx.arc(4.0, 3.6, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (blinkProg > 0.01) {
+        ctx.fillStyle = '#b4aa8c';
+        ctx.beginPath();
+        ctx.ellipse(0, -10.8 + blinkProg * 10.8, 12.4, 11.2 * blinkProg, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3d3626';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-10.5, -10.5 + blinkProg * 21);
+        ctx.quadraticCurveTo(0, -7.5 + blinkProg * 21, 10.5, -10.5 + blinkProg * 21);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // ป้ายลายมือ "me" (ชี้กบตำแหน่งซ้ายใหม่) & "you" (ชี้ใบบัวฝั่งขวา)
+    function drawLabels(t) {
+      if (state !== 'REVEAL' && zoom < 0.92) return;
+      const elapsed = state === 'REVEAL' ? (t - revealTime) : 0;
+      const zVis = clamp((zoom - 0.88) / 0.12, 0, 1);
+      const meAlpha = clamp((elapsed - 0.15) / 0.85, 0, 1) * zVis;
+      const youAlpha = clamp((elapsed - 0.55) / 0.85, 0, 1) * zVis;
+
+      const cx = W * 0.5;
+      const cy = H * 0.47;
+      const padRx = Math.min(W * 0.41, H * 0.35, 330);
+      const sc = padRx / 272;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // --- me > ชี้น้องกบ (ขยับตามน้องกบมาฝั่งซ้าย!) ---
+      if (meAlpha > 0.01) {
+        const mx = cx - padRx * 0.72;
+        const my = cy - padRx * 0.56;
+        ctx.save();
+        ctx.globalAlpha = meAlpha;
+        ctx.font = `600 ${Math.round(38 * sc)}px "Caveat", cursive`;
+        ctx.fillStyle = '#fff2d8';
+        ctx.shadowColor = 'rgba(255, 205, 130, 0.85)';
+        ctx.shadowBlur = 14;
+        ctx.textAlign = 'center';
+        ctx.fillText('me', mx, my);
+
+        const sx = mx + 18 * sc, sy = my + 7 * sc;
+        const ex = cx - 98 * sc, ey = cy - 68 * sc;
+        const ctrlX = (sx + ex) * 0.5 + 18 * sc, ctrlY = sy - 16 * sc;
+
+        ctx.strokeStyle = 'rgba(255, 240, 205, 0.94)';
+        ctx.lineWidth = 2.1 * sc;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, ex, ey);
+        ctx.stroke();
+
+        const ang = Math.atan2(ey - ctrlY, ex - ctrlX);
+        const head = 9.5 * sc;
+        ctx.beginPath();
+        ctx.moveTo(ex - Math.cos(ang - 0.52) * head, ey - Math.sin(ang - 0.52) * head);
+        ctx.lineTo(ex, ey);
+        ctx.lineTo(ex - Math.cos(ang + 0.52) * head, ey - Math.sin(ang + 0.52) * head);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // --- you > ชี้ใบบัวด้านขวา ---
+      if (youAlpha > 0.01) {
+        const yx = cx + padRx * 0.76;
+        const yy = cy - padRx * 0.44;
+        ctx.save();
+        ctx.globalAlpha = youAlpha;
+        ctx.font = `600 ${Math.round(39 * sc)}px "Caveat", cursive`;
+        ctx.fillStyle = '#deffec';
+        ctx.shadowColor = 'rgba(6, 28, 18, 0.96)';
+        ctx.shadowBlur = 10;
+        ctx.textAlign = 'center';
+        ctx.fillText('you', yx, yy);
+
+        const sx = yx - 14 * sc, sy = yy + 10 * sc;
+        const ex = cx + padRx * 0.44, ey = cy - padRx * 0.06;
+        const ctrlX = yx - 6 * sc, ctrlY = ey - 24 * sc;
+
+        ctx.strokeStyle = 'rgba(225, 255, 236, 0.96)';
+        ctx.lineWidth = 2.2 * sc;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, ex, ey);
+        ctx.stroke();
+
+        const ang = Math.atan2(ey - ctrlY, ex - ctrlX);
+        const head = 9.5 * sc;
+        ctx.beginPath();
+        ctx.moveTo(ex - Math.cos(ang - 0.52) * head, ey - Math.sin(ang - 0.52) * head);
+        ctx.lineTo(ex, ey);
+        ctx.lineTo(ex - Math.cos(ang + 0.52) * head, ey - Math.sin(ang + 0.52) * head);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawSparkleStar(x, y, r, color, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 2.6);
+      ctx.quadraticCurveTo(0, 0, r * 2.6, 0);
+      ctx.quadraticCurveTo(0, 0, 0, r * 2.6);
+      ctx.quadraticCurveTo(0, 0, -r * 2.6, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -r * 2.6);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function addWaterRipple(x, y, startR, maxR, aspect) {
+      ripples.push({ x, y, r: startR, maxR, aspect: aspect || 0.38, alpha: 0.58 });
+    }
+
+    function addMagicSparks(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        magicSparks.push({
+          x: x + rand(-28, 28),
+          y: y + rand(-18, 8),
+          vx: rand(-26, 26),
+          vy: rand(-58, -22),
+          r: rand(1.3, 3.0),
+          hue: Math.random() < 0.55 ? rand(42, 56) : rand(130, 175),
+          alpha: 1,
+          wobble: rand(0, Math.PI * 2)
+        });
+      }
+    }
+
+    // การควบคุมหน้าต่างทั้งหมด
+    function hideRevealUI() {
+      capBackdrop.classList.remove('show');
+      capFirst.classList.remove('show');
+      capSecond.classList.remove('show');
+      tapHint.classList.remove('show');
+      factBtn.classList.remove('show');
+      replayBtn.classList.remove('visible');
+    }
+
+    function showRevealUI() {
+      capBackdrop.classList.add('show');
+      capFirst.classList.add('show');
+      capSecond.classList.add('show');
+      tapHint.classList.add('show');
+      factBtn.classList.add('show');
+      replayBtn.classList.add('visible');
+    }
+
+    function startZoomIn() {
+      if (state !== 'GARDEN') return;
+      state = 'ZOOMING';
+      zoomStart = performance.now();
+      lookBtn.classList.add('hidden');
+      lookBtn.classList.remove('visible');
+    }
+
+    function startReturn() {
+      closeFactPage();
+      if (state !== 'REVEAL') return;
+      state = 'RETURNING';
+      zoomStart = performance.now();
+      hideRevealUI();
+    }
+
+    function openFactPage() {
+      factOpen = true;
+      factOverlay.classList.add('open');
+    }
+
+    function closeFactPage() {
+      factOpen = false;
+      factOverlay.classList.remove('open');
+    }
+
+    lookBtn.addEventListener('click', startZoomIn);
+    replayBtn.addEventListener('click', startReturn);
+    factBtn.addEventListener('click', openFactPage);
+    closeFactBtn.addEventListener('click', closeFactPage);
+    factReplayBtn.addEventListener('click', startReturn);
+
+    // แตะพื้นที่มืดรอบการ์ดเพื่อปิดหน้า Fact ได้ด้วย
+    factOverlay.addEventListener('click', (e) => {
+      if (e.target === factOverlay) closeFactPage();
+    });
+
+    const SQUEAK_WORDS = ['*squeak*', '*meep*', '*grumpy squeak*'];
+    let squeakIdx = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state !== 'REVEAL' || factOpen) return;
+      const x = e.clientX, y = e.clientY;
+      const nowSec = performance.now() * 0.001;
+
+      const dFrog = Math.hypot(x - frogState.hitX, y - frogState.hitY);
+      if (dFrog < frogState.hitR * 1.25) {
+        if (frogState.puffT >= 0.78) frogState.puffT = 0;
+        const padRx = Math.min(W * 0.41, H * 0.35, 330);
+        addWaterRipple(W * 0.5, H * 0.48, padRx * 0.85, padRx * 1.85, 0.38);
+        addMagicSparks(frogState.hitX, frogState.hitY - 12, 12);
+
+        floatingTexts.push({
+          text: SQUEAK_WORDS[squeakIdx % SQUEAK_WORDS.length],
+          x: frogState.hitX + rand(16, 36),
+          y: frogState.hitY - 48,
+          vy: -30,
+          alpha: 1
+        });
+        squeakIdx++;
+      } else {
+        addWaterRipple(x, y, 8, 120, 0.42);
+        addWaterRipple(x, y, 2, 85, 0.42);
+        addMagicSparks(x, y, 6);
+        attractPoint.x = x;
+        attractPoint.y = y;
+        attractPoint.until = nowSec + 3.6;
+      }
+    });
+
+    function scheduleLookButton() {
+      clearTimeout(btnTimer);
+      lookBtn.classList.remove('hidden');
+      btnTimer = setTimeout(() => {
+        if (state === 'GARDEN') lookBtn.classList.add('visible');
+      }, 2000);
+    }
+
+    // =========================================================================
+    // 8. MAIN 60 FPS RENDER LOOP
+    // =========================================================================
+    let lastNow = performance.now();
+
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastNow) * 0.001);
+      lastNow = now;
+      const t = now * 0.001;
+
+      if (state === 'ZOOMING') {
+        const p = Math.min(1, (now - zoomStart) / ZOOM_DURATION);
+        zoom = p;
+        if (p >= 1) {
+          state = 'REVEAL';
+          revealTime = t;
+          setTimeout(() => {
+            if (state === 'REVEAL') showRevealUI();
+          }, 500);
+        }
+      } else if (state === 'RETURNING') {
+        const p = Math.min(1, (now - zoomStart) / 1800);
+        zoom = 1 - p;
+        if (p >= 1) {
+          state = 'GARDEN';
+          zoom = 0;
+          scheduleLookButton();
+        }
+      }
+
+      const zEase = easeInOutCubic(zoom);
+
+      if (frogState.puffT < 1) frogState.puffT = Math.min(1, frogState.puffT + dt * 1.45);
+      if (t > frogState.nextBlink) {
+        frogState.blinkT = 0.17;
+        frogState.nextBlink = t + rand(2.8, 6.0);
+      }
+      if (frogState.blinkT > 0) frogState.blinkT = Math.max(0, frogState.blinkT - dt);
+
+      if (zEase > 0.15) {
+        for (const koi of koiList) updateKoi(koi, dt, t);
+      }
+
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += dt * (rp.maxR - rp.r * 0.28) * 0.95;
+        rp.alpha -= dt * 0.44;
+        if (rp.alpha <= 0) ripples.splice(i, 1);
+      }
+      for (let i = magicSparks.length - 1; i >= 0; i--) {
+        const sp = magicSparks[i];
+        sp.x += (sp.vx + Math.sin(t * 5 + sp.wobble) * 14) * dt;
+        sp.y += sp.vy * dt;
+        sp.alpha -= dt * 0.72;
+        if (sp.alpha <= 0) magicSparks.splice(i, 1);
+      }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.alpha -= dt * 0.62;
+        if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+      }
+
+      // 1) พื้นหลังยามค่ำ + แนวป่าหมอก + ผิวน้ำ
+      drawCoolNightBackground(t, zEase);
+
+      // 2) ฉากที่ 2: ปลาคาร์ป + ใบบัวใบเดียว + น้อง Desert Rain Frog
+      if (zEase > 0.20) {
+        const ecoAlpha = easeOutCubic(clamp((zEase - 0.20) / 0.80, 0, 1));
+        for (const koi of koiList) drawKoi(koi, t, ecoAlpha);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const rp of ripples) {
+          ctx.strokeStyle = `rgba(175, 248, 232, ${rp.alpha * ecoAlpha})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(rp.x, rp.y, rp.r, rp.r * rp.aspect, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const padZoomScale = 0.25 + 0.75 * ecoAlpha;
+        drawHeroPadAndDesertFrog(t, ecoAlpha, padZoomScale);
+
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = clamp(ft.alpha, 0, 1);
+          ctx.font = '600 23px "Caveat", cursive';
+          ctx.fillStyle = '#fff2cf';
+          ctx.shadowColor = 'rgba(255, 215, 130, 0.75)';
+          ctx.shadowBlur = 10;
+          ctx.textAlign = 'center';
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const sp of magicSparks) {
+          ctx.fillStyle = `hsla(${sp.hue}, 95%, 80%, ${sp.alpha})`;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        drawLabels(t);
+      }
+
+      // 3) ฉากที่ 1: ดงดอกบัว 5 ชั้นเต็มผิวน้ำ + กอหญ้าน้ำริมซ้าย-ขวา
+      drawGardenCluster(t, zEase);
+      drawEdgeReeds(t, zEase);
+
+      // 4) ผีเสื้อ 2 ตัว & แมลงปอ 2 ตัว
+      const insectAlpha = lerp(0.96, 0.72, zEase);
+      updateAndDrawButterflies(dt, t, insectAlpha);
+      updateAndDrawDragonflies(dt, t, insectAlpha);
+
+      // 5) ลำแสงส่องเฉียงเบาๆ จากขวาบน
+      drawDiagonalLightRays(t, zEase);
+
+      // 6) หิ่งห้อยและประกายวิ้งๆ กว่า 100 ดวง
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const f of fireflies) {
+        f.x += (f.vx + Math.sin(t * 1.15 + f.phase) * 7) * dt;
+        f.y += f.vy * dt;
+        if (f.y < -14) { f.y = H * 0.94; f.x = rand(0, W); }
+        if (f.x < -14) f.x = W + 14;
+        if (f.x > W + 14) f.x = -14;
+
+        const tw = 0.22 + 0.78 * Math.pow(0.5 + 0.5 * Math.sin(t * f.speed + f.phase), 2);
+        const col = `hsl(${f.hue}, 96%, 80%)`;
+
+        if (f.hasHalo) {
+          const hr = f.r * 5.2;
+          const hg = ctx.createRadialGradient(f.x, f.y, 0.5, f.x, f.y, hr);
+          hg.addColorStop(0, `hsla(${f.hue}, 96%, 82%, ${tw * 0.42})`);
+          hg.addColorStop(1, `hsla(${f.hue}, 96%, 82%, 0)`);
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, hr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (f.isStar) {
+          drawSparkleStar(f.x, f.y, f.r * 1.25, col, tw * 0.88);
+        } else {
+          ctx.fillStyle = `hsla(${f.hue}, 95%, 82%, ${tw * 0.82})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', initScene);
+    initScene();
+    scheduleLookButton();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
